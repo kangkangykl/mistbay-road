@@ -1,6 +1,21 @@
 <!doctype html>
 <html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta charset="utf-8">
+<script>
+(()=>{const missing=new Set();window.WBMissingAssets=missing;
+window.addEventListener('error',e=>{const t=e.target;if(t?.matches?.('script[src],link[rel=stylesheet]'))missing.add(t.getAttribute('src')||t.getAttribute('href'))},true);
+document.addEventListener('DOMContentLoaded',()=>{
+ if(!missing.size)return;
+ const local=location.protocol==='file:';
+ const p=document.createElement('section');p.setAttribute('role','alert');
+ p.style.cssText='position:fixed;inset:0;z-index:999999;display:grid;place-content:center;padding:24px;background:#10212c;color:white;font:16px/1.7 system-ui;text-align:center';
+ const h=document.createElement('h2');h.textContent='游戏文件未加载完整';p.append(h);
+ const msg=document.createElement('p');msg.textContent=local?'请先把 ZIP 完整解压到一个文件夹，再打开解压目录里的入口 HTML。不要在压缩包内打开，也不要只复制 HTML。':'部分游戏文件未成功下载。请检查网络，然后刷新页面。';p.append(msg);
+ const list=document.createElement('small');list.textContent='未加载：'+Array.from(missing).slice(0,5).join('、');p.append(list);document.body.append(p);
+});
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#101b25"><title>雾湾公路 · MISTBAY 秋日巡回</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath fill='%23b9f05d' d='M1 31L12 10h8l-2 10 9-10h13L30 31h-8l6-13-12 13h-6l2-11-5 11z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css">

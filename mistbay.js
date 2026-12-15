@@ -559,7 +559,7 @@ function keyboard(){
  $('quality').onclick=()=>{quality=(quality+1)%3;autoScale=1;resize();save()};
  all('[data-action]').forEach(b=>b.onclick=e=>({reset:recover,menu:home,retry:start})[b.dataset.action](e));
  document.addEventListener('keydown',e=>{
-  const k=e.code;if(changingCourse)return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(failed)return;const k=e.code;if(changingCourse)return;if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(book?.keys(e)){e.preventDefault();return}
   if(photo){if(!e.repeat&&(k==='Escape'||k==='KeyP'))photoMode(false);return}
   if(k==='KeyP'&&!e.repeat&&ctx.phase==='drive'&&ctx.mode==='free'){photoMode(true);return}
@@ -761,12 +761,41 @@ function frame(ms){
   adaptive(raw);requestAnimationFrame(frame)
  }catch(e){fail(e)}
 }
+function installContextRecovery(canvas){
+ const key='mistbay.webgl.recovery.v1';
+ let interrupted=false,retrying=false,timer;
+ const shield=document.createElement('section'),title=document.createElement('h2'),detail=document.createElement('p'),retry=document.createElement('button');
+ shield.setAttribute('role','alert');shield.style.cssText='position:fixed;inset:0;z-index:999999;place-content:center;justify-items:center;padding:24px;background:#10212c;color:white;font:16px/1.7 system-ui;text-align:center';shield.style.display='none';shield.append(title,detail,retry);
+ retry.textContent='重新加载并返回车库';retry.type='button';
+ retry.style.cssText='padding:.6em 1.2em;border:0;border-radius:.3em;background:#c7f36a;color:#132029;cursor:pointer;font:inherit';
+ function markRetry(){
+  try{sessionStorage.setItem(key,'1');return sessionStorage.getItem(key)==='1'}catch{return false}
+ }
+ retry.addEventListener('click',()=>{clearTimeout(timer);markRetry();location.reload()});
+ document.body.append(shield);
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();if(interrupted)return;interrupted=true;failed=true;
+  title.textContent='3D 画面暂时中断';
+  detail.textContent='正在等待浏览器恢复图形环境。重新加载会返回车库，本场比赛不会保留。';
+  shield.style.display='grid';retry.focus();
+  timer=setTimeout(()=>{detail.textContent='图形环境暂未恢复。请关闭其他游戏标签页后重试；重新加载不会保留本场比赛。'},6000);
+ });
+ canvas.addEventListener('webglcontextrestored',()=>{
+  if(!interrupted||retrying)return;clearTimeout(timer);
+  let allowed=false;try{allowed=sessionStorage.getItem(key)!=='1'&&markRetry()}catch{}
+  if(!allowed){detail.textContent='图形环境已恢复。若此标签页已自动重载过，或浏览器无法记录重载状态，请手动重新加载并返回车库；本场比赛不会保留。';return}
+  retrying=true;detail.textContent='图形环境已恢复，即将重新加载并返回车库。本场比赛不会保留。';
+  timer=setTimeout(()=>location.reload(),1100);
+ });
+}
+
 async function boot(){
+ if(window.WBMissingAssets?.size)return;
  if(!T||!window.WBRoutes||!window.WBWorld||!window.WBCar||!window.WBDrive||!window.WBRace||!window.WBSound)throw Error('缺少本地游戏组件');
  T.ColorManagement.legacyMode=false;
  await progress(6,'启动图形引擎');
  renderer=new T.WebGLRenderer({canvas:$('lake'),antialias:true,powerPreference:'high-performance',alpha:false});
- $('lake').addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('显卡上下文中断，刷新页面可重新加载'))});
+ installContextRecovery($('lake'));
  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.07;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  scene=new T.Scene();camera=new T.PerspectiveCamera(54,innerWidth/innerHeight,.17,1700);
