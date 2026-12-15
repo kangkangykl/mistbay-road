@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#101b25"><title>雾湾公路 · MISTBAY 秋日巡回</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath fill='%23b9f05d' d='M1 31L12 10h8l-2 10 9-10h13L30 31h-8l6-13-12 13h-6l2-11-5 11z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css">
+</head><body data-phase="boot">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="emblem" viewBox="0 0 52 30"><path fill="currentColor" d="M0 28 14 2h10l-2 13L35 2h16L37 28H26l10-18-17 18h-7l3-14-8 14H0Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 26 16"><path d="M1 8h23M16 1l8 7-8 7" stroke="currentColor" fill="none" stroke-width="2"/></symbol>
+</svg>
+<canvas id="lake" aria-label="雾湾公路三维赛道"></canvas>
+<div id="glass"></div><div id="hud" hidden></div>
+<div id="cameraStatus" hidden><b id="viewtag"></b><span><kbd>C</kbd> 视角</span><span><kbd>R</kbd> 归位</span><span><kbd>ESC</kbd> 暂停</span><span id="photoHint" hidden><kbd>P</kbd> 拍照</span><span id="quiet" hidden>静音</span></div>
+<div id="shell" hidden>
+ <header>
+  <button class="identity" id="badge" title="切换展车视角"><svg><use href="#emblem"/></svg><span>MISTBAY</span><em>TOUR</em></button>
+  <div id="garageViews"><button id="tourView" title="实景巡游；随时接管自由驾驶"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3 17 10 5 17Z"/></svg>实景巡游 <kbd>V</kbd></button><button id="pilotView" title="查看头盔、赛车服和人车细节">车手特写 <kbd>H</kbd></button></div>
+  <nav>
+   <button id="quality" title="切换画质"><span class="symbol">◩</span><span id="qualityTag">自动画质</span></button>
+   <button id="mute" title="声音 M"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15.5 8q4 4 0 8M18.5 5q7 7 0 14"/><path class="cross" d="M16 9l6 6m-6 0 6-6"/></svg></button>
+   <button id="full" title="切换全屏 F"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+   <button id="guide">按键说明</button>
+  </nav>
+ </header>
+ <section id="home" class="panel" hidden>
+  <div class="label"><i></i><span id="routeName">环湖公路 07</span> / <b id="distance"></b></div>
+  <h1>雾湾公路</h1>
+  <div id="modes">
+   <button data-mode="race"><small>01</small><strong>环湾竞速</strong><span>四车同场</span></button>
+   <button data-mode="time"><small>02</small><strong>计时挑战</strong><span>个人最佳</span></button>
+   <button data-mode="free"><small>03</small><strong>自由驾驶</strong><span>不限圈 · 拍照</span></button>
+  </div>
+  <div id="tuning">
+   <div id="rounds"><label>圈数</label><button data-laps="1">1 圈</button><button data-laps="2">2 圈</button><button data-laps="3">3 圈</button></div>
+   <div id="difficulty"><label>对手</label><button data-level="club">轻松</button><button data-level="sport">标准</button><button data-level="pro">竞速</button></div>
+  </div>
+  <div id="trip"></div>
+  <button class="action" id="start"><strong>出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
+ </section>
+ <div id="courses" hidden aria-label="赛道">
+  <button data-route="bay"></button><button data-route="coast"></button><button data-route="ridge"></button><button data-route="campus" title="南信大 · 虚拟封闭赛道"></button>
+ </div>
+ <aside id="paint" hidden>
+  <div id="garage" title="车库按 Q / E 切换车辆，按 A / D 更换车漆" aria-label="切换车辆 Q 或 E">
+   <button data-model="r6"><span>GT</span> 汐锋 R6</button>
+   <button data-model="ev"><span>EV</span> 霆岳 E3</button>
+   <button data-model="rs"><span>RS</span> 岚隼 S</button>
+   <button data-model="c2"><span>OPEN</span> 鸣砂 C2</button>
+   <button data-model="gt9"><span>RR</span> 霜隼 GT9</button>
+   <button data-model="t4"><span>GT</span> 曜巡 T4</button>
+  </div>
+  <div class="chips"><b id="spec"></b><span id="tone"></span><div id="colors"></div></div>
+ </aside>
+ <section id="paused" class="panel" hidden>
+  <div class="label"><i></i>PAUSED <b id="pausedTime"></b></div><h2>已暂停</h2>
+  <button class="action" id="resume"><strong>继续驾驶</strong><span>ESC</span><svg><use href="#arrow"/></svg></button>
+  <button class="choice" data-action="reset">回到赛道 <small>R</small></button>
+  <button class="choice" data-action="retry">重新开始</button>
+  <button class="choice" data-action="menu">返回车库</button>
+ </section>
+ <section id="results" class="panel" hidden>
+  <div class="label"><i></i><span id="eventName"></span> / FINISH</div>
+  <h2 id="standing"></h2>
+  <div id="resultTime"></div><p id="resultDetail"></p>
+  <button class="action" data-action="retry"><strong>再次出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
+  <button class="choice" data-action="menu">返回车库 <small>ESC</small></button>
+ </section>
+</div>
+<aside id="book" hidden aria-label="实景巡游">
+ <div class="book-caption"><b id="bookIndex"></b><span id="bookTitle"></span><span id="bookPlace"></span></div>
+ <div id="bookNav"><span id="bookQuiet" hidden>静音 M</span><div id="bookKeys">
+   <button id="bookLast" title="上一镜 ←" aria-label="上一镜">‹</button><button id="bookHold" title="空格键">暂停</button><button id="bookNext" title="下一镜 →" aria-label="下一镜">›</button>
+  </div>
+  <button id="bookTake">原地接驾 <kbd>ENTER</kbd></button>
+  <button id="bookExit">返回车库</button><small id="bookHint">V / ESC</small>
+ </div>
+ <div id="bookMeter"><i></i></div>
+</aside>
+<div id="keys" hidden>
+ <div class="sheet">
+  <div class="label"><i></i>驾驶指南 / CONTROLS</div>
+  <div class="keyset">
+   <p><kbd>W</kbd> / <kbd>↑</kbd>油门</p><p><kbd>S</kbd> / <kbd>↓</kbd>制动，停稳后长按倒车</p>
+   <p><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd>转向</p><p><kbd>空格</kbd>手刹</p>
+   <p><kbd>C</kbd>切换追尾、机盖、座舱</p><p><kbd>Q</kbd>按住回望</p>
+   <p><kbd>R</kbd>回到赛道</p><p><kbd>ESC</kbd>暂停或继续</p>
+   <p><kbd>M</kbd>切换声音</p><p><kbd>F</kbd>切换全屏</p>
+  </div>
+  <p>车库按 Q / E 换车，A / D 换漆。按 H 查看车手，按 V 开启实景巡游。巡游时按 ← / → 选镜、空格暂停、Enter 从当前路段自由驾驶，Esc 返回。</p><p>按所选圈数，沿箭头依次通过计时点，最后跨过起终线。自由驾驶时按 P 可以定格拍照。</p>
+  <button class="action" id="close"><strong>知道了</strong><span>ESC</span></button>
+ </div>
+</div>
+<div id="shoot" hidden><span>拖动环视 · 滚轮变焦</span><button id="save">保存照片</button><button id="return">继续驾驶 <kbd>P</kbd></button></div>
+<div id="toast" hidden role="status"></div>
+<div id="load"><div><svg><use href="#emblem"/></svg><h3>MISTBAY</h3><progress value="0" max="100" id="bar"></progress><p id="task">正在准备雾湾公路…</p></div></div>
+<script src="three.min.js"></script><script src="flow.js"></script><script src="sapwood.js"></script><script src="shoal.js"></script><script src="districts.js"></script><script src="world.js"></script><script src="routes.js"></script><script src="campus.js"></script><script src="race-props.js"></script><script src="driver.js"></script><script src="c2.js"></script><script src="gt9.js"></script><script src="t4.js"></script><script src="coach-original.js"></script><script src="car.js"></script><script src="physics.js"></script><script src="race.js"></script><script src="sound.js"></script><script src="tour.js"></script><script src="hq-assets.js"></script><script src="lens.js"></script><script src="reel.js"></script><script src="mistbay.js"></script>
+</body></html>

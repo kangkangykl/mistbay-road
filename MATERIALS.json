@@ -1,0 +1,64 @@
+{
+  "title": "Mistbay | Mineral studies: Longitudinal and Flamed",
+  "seed": 261214,
+  "source": "Original procedural synthesis for Mistbay; no photography, websites, external artwork, logos, or network requests.",
+  "license": "Original game textures, made for this release. Third-party asset attributions: none.",
+  "generation": "Python / NumPy / OpenCV / Pillow, periodic height gradient, lane profiles and mineral inclusions.",
+  "assets": [
+    {
+      "key": "road.normalMap",
+      "dimensions": [
+        1024,
+        4096
+      ],
+      "channelFormat": "RGB",
+      "encoding": "linear",
+      "pngBytes": 8671561,
+      "sha256": "fd2ca02d8159e43839b22c20f8dddf3129e00c03de28733849c0db25affef2f6"
+    },
+    {
+      "key": "road.roughnessMap",
+      "dimensions": [
+        512,
+        2048
+      ],
+      "channelFormat": "L",
+      "encoding": "linear",
+      "pngBytes": 679759,
+      "sha256": "5ee236043aba665b02c1e79ce140cd2845dfb3b8303892ab6de1979891ce4bd7"
+    },
+    {
+      "key": "stone.map",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "channelFormat": "RGB",
+      "encoding": "sRGB",
+      "pngBytes": 1969227,
+      "sha256": "128679b2e1e3d671eed593cf754453f0fcac3fadc03a703d23aaa74f29bed501"
+    },
+    {
+      "key": "stone.normalMap",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "channelFormat": "RGB",
+      "encoding": "linear",
+      "pngBytes": 1975991,
+      "sha256": "9e26feb344c29458cecf271b7cb8e43adcc7a0e2c303659be76dc85e1146ffbf"
+    },
+    {
+      "key": "stone.roughnessMap",
+      "dimensions": [
+        512,
+        512
+      ],
+      "channelFormat": "L",
+      "encoding": "linear",
+      "pngBytes": 183299,
+      "sha256": "91dc9a42204f33b021f767c1ae0a1ab7e3524b0999399b96b6ce7977972e43a2"
+    }
+  ]
+}
