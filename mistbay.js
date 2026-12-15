@@ -587,6 +587,7 @@ function keyboard(){
    return
   }
   if(k==='Enter'||k==='NumpadEnter'){
+   if(document.activeElement?.matches?.('#communityBoard:focus-visible,#communitySubmit:focus-visible'))return;
    if(document.activeElement instanceof HTMLButtonElement&&document.activeElement.matches(':focus-visible')&&document.activeElement!==$('start'))return;
    e.preventDefault();if(ctx.phase==='menu'||ctx.phase==='finish')start(e);else if(ctx.phase==='paused')resume();return
   }
