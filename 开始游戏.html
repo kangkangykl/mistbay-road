@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    <div id="rounds"><label>圈数</label><button data-laps="1">1 圈</button><button data-laps="2">2 圈</button><button data-laps="3">3 圈</button></div>
    <div id="difficulty"><label>对手</label><button data-level="club">轻松</button><button data-level="sport">标准</button><button data-level="pro">竞速</button></div>
   </div>
-  <div id="trip"></div>
+  <div id="trip"></div><a id="communityBoard" href="https://kangkangykl.github.io/mistbay-road/leaderboard.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px;color:#c9f66c">排行榜</a>
   <button class="action" id="start"><strong>出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
  </section>
  <div id="courses" hidden aria-label="赛道">
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  <section id="results" class="panel" hidden>
   <div class="label"><i></i><span id="eventName"></span> / FINISH</div>
   <h2 id="standing"></h2>
-  <div id="resultTime"></div><p id="resultDetail"></p>
+  <div id="resultTime"></div><p id="resultDetail"></p><a id="communitySubmit" hidden target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px;color:#c9f66c">上传成绩</a>
   <button class="action" data-action="retry"><strong>再次出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
   <button class="choice" data-action="menu">返回车库 <small>ESC</small></button>
  </section>
@@ -109,5 +109,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div id="shoot" hidden><span>拖动环视 · 滚轮变焦</span><button id="save">保存照片</button><button id="return">继续驾驶 <kbd>P</kbd></button></div>
 <div id="toast" hidden role="status"></div>
 <div id="load"><div><svg><use href="#emblem"/></svg><h3>MISTBAY</h3><progress value="0" max="100" id="bar"></progress><p id="task">正在准备雾湾公路…</p></div></div>
-<script src="three.min.js"></script><script src="flow.js"></script><script src="sapwood.js"></script><script src="shoal.js"></script><script src="districts.js"></script><script src="world.js"></script><script src="routes.js"></script><script src="campus.js"></script><script src="race-props.js"></script><script src="driver.js"></script><script src="c2.js"></script><script src="gt9.js"></script><script src="t4.js"></script><script src="coach-original.js"></script><script src="car.js"></script><script src="physics.js"></script><script src="race.js"></script><script src="sound.js"></script><script src="tour.js"></script><script src="hq-assets.js"></script><script src="lens.js"></script><script src="reel.js"></script><script src="mistbay.js"></script>
+<script src="three.min.js"></script><script src="flow.js"></script><script src="sapwood.js"></script><script src="shoal.js"></script><script src="districts.js"></script><script src="world.js"></script><script src="routes.js"></script><script src="campus.js"></script><script src="race-props.js"></script><script src="driver.js"></script><script src="c2.js"></script><script src="gt9.js"></script><script src="t4.js"></script><script src="coach-original.js"></script><script src="car.js"></script><script src="physics.js"></script><script src="race.js"></script><script src="sound.js"></script><script src="tour.js"></script><script src="hq-assets.js"></script><script src="lens.js"></script><script src="reel.js"></script><script src="mistbay.js?v=community1"></script>
 </body></html>

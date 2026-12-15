@@ -462,6 +462,16 @@ function recover(){
 }
 function finish(data={}){
  if(ctx.phase!=='drive')return;setPhase('finish');sound.event('finish');
+ const submit=$('communitySubmit');
+ if(submit){
+  const eligible=ctx.mode==='time'&&Number.isFinite(data.time)&&data.time>0;
+  submit.hidden=!eligible;
+  if(eligible){
+   const target=new URL($('communityBoard').href);
+   target.hash=new URLSearchParams({route:data.route,model:ctx.model,laps:data.laps,timeMs:Math.round(1000*data.time)});
+   submit.href=target.href;
+  }else submit.removeAttribute('href');
+ }
  $('eventName').textContent=events[option];
  $('standing').textContent=data.title||(data.rank?'第 '+data.rank+' 名':'完成挑战');
  $('resultTime').textContent=clockTime(data.time??ctx.time);

@@ -1,6 +1,6 @@
 # Mistbay Tour · 雾湾公路
 
-[简体中文](./README.md) · [Play online](https://kangkangykl.github.io/mistbay-road/) · [Credits and third-party notices](./THIRD_PARTY_NOTICES.md)
+[简体中文](./README.md) · [Play online](https://kangkangykl.github.io/mistbay-road/) · [Community leaderboard](https://kangkangykl.github.io/mistbay-road/leaderboard.html) · [Credits and third-party notices](./THIRD_PARTY_NOTICES.md)
 
 Mistbay Tour is a single-player 3D racing game for desktop browsers, with six fictional cars and four courses. Race computer opponents, set a lap time, or take a free drive. The in-game interface is in Simplified Chinese.
 
@@ -24,7 +24,7 @@ Choose **10 南信大** and press **V** to tour the fictionalized campus. Shot 3
 
 The campus is an artistic reconstruction, not a surveyed campus route. The game is not affiliated with or endorsed by Nanjing University of Information Science and Technology or any vehicle manufacturer. This release does not contain reference photography, promotional video, or any soundtrack or car recording used in such a video.
 
-This game makes no requests to third-party services and does not upload lap times or photos. Preferences and records stay in the current browser's local storage. Records do not automatically transfer between downloaded and hosted copies.
+Racing itself works offline. Preferences and personal records remain in your current browser and do not automatically transfer between hosted and downloaded copies. The page only contacts the Cloudflare-hosted leaderboard service if you open the community leaderboard. After finishing a Time Trial, select Upload Result and confirm the submission on the leaderboard page. Only after you confirm will the nickname, course, car, lap count, and elapsed time be submitted for public display. A random identifier is used to keep each player’s best result and is not shown on the board. Times are not replay-verified. Viewing the board and submitting require an internet connection; no photos or replays are uploaded.
 
 To deploy from this public release folder: in the repository, go to **Settings → Pages → Deploy from a branch** and choose the branch and `/(root)`. The entry point is `index.html`, and all runtime paths are relative to the repository subpath. No build step or backend is required.
 
