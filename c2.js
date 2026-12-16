@@ -436,7 +436,7 @@ coaches.c2={
       B.rows(ink,[lens(1.026,.009),lens(.994,.012),lens(.963,.012),lens(.941,.004)]);
       B.rows(optic,[lens(.976,.012),lens(.85,.012),lens(.57,.013),lens(.226,.014),lens(.003,.015)]);
       B.rows(ruby,[lens(.965,.014),lens(.915,.018),lens(.804,.018),lens(.77,.016)]);
-      B.rows(tail,[lens(.91,.019),lens(.828,.019)]);
+      B.rows(tail,[lens(.917,.019),lens(.80,.019)]);
       const line=(m,u0,u1,v,h,d,k=lite?3:7,slope=0)=>B.grid(m,k,1,(a,b)=>light(lerp(u0,u1,a)+(b-.5)*slope,v+h*b,d));
       line(ruby,.1,.889,-.169,.115,.018,lite?7:16);
       line(tail,.102,.872,-.095,.063,.02,lite?7:16);
@@ -444,6 +444,8 @@ coaches.c2={
         const a=.411+i*.214, v=j>0?.16:-.547;
         line(ruby,a,a+.183,v,.37,.018,4,.023);
         line(hi,a+.008,a+.17,v+.061,.23,.021,4,.019);
+        // Side-lit crystal edges frame the brake faces, never mask them.
+        if(!lite)line(tail,a+.011,a+.164,v+(j>0?.192:.062),.099,.0196,4,.009);
         if(!lite)for(let k=1;k<=3;k++)line(optic,a+k*.046,a+k*.046+.005,v,.368,.022,1,.023)
       }
       if(!lite){

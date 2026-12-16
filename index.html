@@ -16,9 +16,9 @@ document.addEventListener('DOMContentLoaded',()=>{
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#101b25"><title>雾湾公路 · MISTBAY 秋日巡回</title>
+<meta name="theme-color" content="#101b25"><title>雾湾公路 · MISTBAY 昼夜巡回</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath fill='%23b9f05d' d='M1 31L12 10h8l-2 10 9-10h13L30 31h-8l6-13-12 13h-6l2-11-5 11z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css">
+<link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css"><link rel="stylesheet" href="weather-menu.css?v=wx1216">
 </head><body data-phase="boot">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="emblem" viewBox="0 0 52 30"><path fill="currentColor" d="M0 28 14 2h10l-2 13L35 2h16L37 28H26l10-18-17 18h-7l3-14-8 14H0Z"/></symbol>
@@ -46,11 +46,23 @@ document.addEventListener('DOMContentLoaded',()=>{
    <button data-mode="time"><small>02</small><strong>计时挑战</strong><span>个人最佳</span></button>
    <button data-mode="free"><small>03</small><strong>自由驾驶</strong><span>不限圈 · 拍照</span></button>
   </div>
+  <div id="weatherMenu" role="group" aria-label="天气" aria-keyshortcuts="T">
+   <span aria-hidden="true">天气 <kbd>T</kbd></span>
+   <button type="button" data-weather="day" title="晴天 · 日光下的公路" aria-pressed="true" class="active">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>晴天</button>
+   <button type="button" data-weather="night" title="夜晚 · 车灯和路灯照亮赛道" aria-pressed="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3A9 9 0 1 0 21 14 8 8 0 0 1 10 3Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>夜晚</button>
+   <button type="button" data-weather="snow" title="雪天 · 飘雪与积雪" aria-pressed="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20m-3-18 3 3 3-3M9 20l3-3 3 3M3.34 7l17.32 10M3.57 10.6 7.67 9.5l-1.1-4.1m10.86 13.2-1.1-4.1 4.1-1.1M3.34 17 20.66 7M6.57 18.6l1.1-4.1-4.1-1.1M20.43 10.6l-4.1-1.1 1.1-4.1"/></svg>雪天</button>
+  </div>
   <div id="tuning">
    <div id="rounds"><label>圈数</label><button data-laps="1">1 圈</button><button data-laps="2">2 圈</button><button data-laps="3">3 圈</button></div>
    <div id="difficulty"><label>对手</label><button data-level="club">轻松</button><button data-level="sport">标准</button><button data-level="pro">竞速</button></div>
   </div>
-  <div id="trip"></div><a id="communityBoard" href="https://kangkangykl.github.io/mistbay-road/leaderboard.html" target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px;color:#c9f66c;pointer-events:auto">排行榜</a>
+  <div id="trip"></div>
+  <a id="communityBoard" href="https://kangkangykl.github.io/mistbay-road/leaderboard.html?via=game" target="_blank" rel="noopener" title="在新标签页查看排行榜">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V10h6m0 10V4h6v16m0-7h6v7H3"/></svg>排行榜
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
   <button class="action" id="start"><strong>出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
  </section>
  <div id="courses" hidden aria-label="赛道">
@@ -102,12 +114,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    <p><kbd>R</kbd>回到赛道</p><p><kbd>ESC</kbd>暂停或继续</p>
    <p><kbd>M</kbd>切换声音</p><p><kbd>F</kbd>切换全屏</p>
   </div>
-  <p>车库按 Q / E 换车，A / D 换漆。按 H 查看车手，按 V 开启实景巡游。巡游时按 ← / → 选镜、空格暂停、Enter 从当前路段自由驾驶，Esc 返回。</p><p>按所选圈数，沿箭头依次通过计时点，最后跨过起终线。自由驾驶时按 P 可以定格拍照。</p>
+  <p>车库按 Q / E 换车，A / D 换漆，T 切换晴天、夜晚或雪天。按 H 查看车手，按 V 开启实景巡游。巡游时按 ← / → 选镜、空格暂停、Enter 从当前路段自由驾驶，Esc 返回。</p><p>按所选圈数，沿箭头依次通过计时点，最后跨过起终线。自由驾驶时按 P 可以定格拍照。</p>
   <button class="action" id="close"><strong>知道了</strong><span>ESC</span></button>
  </div>
 </div>
 <div id="shoot" hidden><span>拖动环视 · 滚轮变焦</span><button id="save">保存照片</button><button id="return">继续驾驶 <kbd>P</kbd></button></div>
 <div id="toast" hidden role="status"></div>
 <div id="load"><div><svg><use href="#emblem"/></svg><h3>MISTBAY</h3><progress value="0" max="100" id="bar"></progress><p id="task">正在准备雾湾公路…</p></div></div>
-<script src="three.min.js"></script><script src="flow.js"></script><script src="sapwood.js"></script><script src="shoal.js"></script><script src="districts.js"></script><script src="world.js"></script><script src="routes.js"></script><script src="campus.js"></script><script src="race-props.js"></script><script src="driver.js"></script><script src="c2.js"></script><script src="gt9.js"></script><script src="t4.js"></script><script src="coach-original.js"></script><script src="car.js"></script><script src="physics.js"></script><script src="race.js"></script><script src="sound.js"></script><script src="tour.js"></script><script src="hq-assets.js"></script><script src="lens.js"></script><script src="reel.js"></script><script src="mistbay.js?v=community1"></script>
+<script src="three.min.js"></script><script src="flow.js"></script><script src="sapwood.js"></script><script src="shoal.js"></script><script src="districts.js"></script><script src="world.js"></script><script src="routes.js"></script><script src="campus.js"></script><script src="race-props.js"></script><script src="driver.js"></script><script src="c2.js?v=wx1216"></script><script src="gt9.js?v=wx1216"></script><script src="t4.js?v=wx1216"></script><script src="coach-original.js?v=wx1216"></script><script src="car.js?v=wx1216"></script><script src="physics.js"></script><script src="race.js"></script><script src="sound.js"></script><script src="tour.js"></script><script src="hq-assets.js"></script><script src="lens.js"></script><script src="reel.js"></script><script src="weather-night.js?v=wx1216"></script><script src="weather-snow.js?v=wx1216"></script><script src="weather.js?v=wx1216"></script><script src="weather-menu.js?v=wx1216"></script><script src="mistbay.js?v=wx1216"></script>
 </body></html>

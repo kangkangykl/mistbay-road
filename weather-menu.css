@@ -1,0 +1,119 @@
+/* MISTBAY • Every mode, including free drive, has a weather switch.
+   It mirrors the existing laps/difficulty rail, not a new overlay over the car. */
+#weatherMenu{
+ display:flex;align-items:stretch;gap:4px;margin:calc(15*var(--r)) 0 5px;
+ font-size:max(12px,calc(14*var(--r)));font-weight:600
+}
+#weatherMenu>span{width:17%;display:flex;align-items:center;gap:.32em;color:#e5edf6;white-space:nowrap}
+#weatherMenu kbd{font:600 .8em var(--mono);padding:.02em .25em;line-height:1.18;color:#d8e6eb}
+#weatherMenu button{
+ display:flex;align-items:center;justify-content:center;gap:.36em;
+ height:calc(37*var(--r));min-height:30px;padding:0;flex:1;
+ font-weight:650;white-space:nowrap;color:#eef6fd;background:#0c1827c9;
+ box-shadow:inset 0 0 0 1px #fff3;backdrop-filter:blur(10px)
+}
+#weatherMenu svg{width:1.28em;height:1.28em;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#weatherMenu button:hover{background:#04131de8}
+#weatherMenu button.active{color:var(--lime);background:#101d23eb;box-shadow:inset 0 0 0 1px var(--lime),inset 0 -2px var(--lime)}
+#weatherMenu button:focus-visible{outline-offset:0;position:relative;z-index:1}
+#weatherMenu[aria-busy=true] button{cursor:progress}
+#weatherMenu+#tuning{margin-top:0}
+#weatherMenu+#tuning[hidden]+#trip{padding-top:calc(10*var(--r))}
+/* Same outbound link, styled as a secondary garage action below the race summary. */
+#communityBoard{
+ display:flex;align-items:center;gap:.58em;pointer-events:auto;touch-action:manipulation;
+ width:100%;height:clamp(34px,calc(40*var(--r)),60px);margin-top:calc(9*var(--r));
+ padding:0 calc(17*var(--r));text-decoration:none;color:var(--white);
+ font-size:clamp(15px,calc(17*var(--r)),23px);font-weight:700;letter-spacing:.04em;
+ background:#071622cd;backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px #fff5;
+ transition:color .2s,box-shadow .2s,background .2s,transform .2s
+}
+#communityBoard svg{width:1.22em;height:1.22em;fill:none;stroke:var(--lime);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+#communityBoard svg:last-child{margin-left:auto;stroke:currentColor;width:1.08em;height:1.08em}
+#communityBoard:hover{color:var(--lime);background:#071622ed;box-shadow:inset 0 0 0 1px var(--lime)}
+#communityBoard:focus-visible{outline:2px solid white;outline-offset:3px}
+#communityBoard:active{transform:translateY(2px)}
+#home .action{margin-top:calc(8*var(--r))}
+@media(max-height:660px){#weatherMenu{margin-top:8px}}
+@media(max-width:740px),(max-height:470px){#weatherMenu kbd{display:none}}
+@media(max-height:470px) and (orientation:landscape){
+ #weatherMenu{min-height:23px;margin:5px 0 3px}
+ #weatherMenu button{min-height:23px}
+ #shell #home h1{margin:2px 0 5px}
+ #communityBoard{height:26px;margin-top:3px;font-size:13px}
+}
+@media(max-height:402px) and (orientation:landscape){
+ #shell #home h1{font-size:23px}
+ #home #modes button{height:26px;min-height:24px}
+ #home #modes{gap:2px}
+ #home #tuning{margin-bottom:3px}
+ #home .action{margin-top:3px}
+}
+@media(max-width:740px) and (orientation:portrait){
+ #shell #home{top:auto;bottom:calc(2vh + 102px);max-height:calc(92vh - 244px);
+  width:min(82vw,350px);overflow:auto;pointer-events:auto;transform:none;scrollbar-width:thin}
+ #home #modes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #home #modes button{justify-content:center;font-size:13px;padding:0 .2em}
+ #home #modes small,#home #modes span{display:none}
+ #shell #home h1{font-size:30px;margin:4px 0 10px}
+ #weatherMenu{margin-top:8px}
+ #home .action{margin-top:4px}
+ #shell header{top:3vh}
+ #courses{top:calc(3vh + 87px)}
+}
+@media(max-width:480px) and (orientation:portrait){
+ :root{--side:4vw}
+ .identity{gap:6px;font-size:14px;letter-spacing:1px}
+ #shell nav{gap:3px}
+ #shell nav button{padding:0 5px;white-space:nowrap}
+ #paint .chips{gap:6px;padding:6px}
+ #courses button{padding:0 1px}
+}
+@media(max-width:625px) and (orientation:landscape){
+ :root{--side:3vw}
+ #shell #home{width:39vw}
+ #shell #home .label{letter-spacing:.07em;gap:4px}
+ #home #modes button{padding:0 7px}
+ #modes small{margin-right:6px}
+ #weatherMenu button{gap:3px}
+ #weatherMenu svg{width:14px;height:14px}
+ #paint{min-width:0;width:50vw}
+ #paint .chips{gap:6px}
+}
+@media(max-width:740px) and (orientation:portrait) and (max-height:740px){
+ #shell #home h1{position:absolute;clip-path:inset(100%);max-width:1px;overflow:hidden}
+ #home .label{margin-bottom:6px}
+ #home #trip{letter-spacing:0}
+ #communityBoard{height:31px;margin-top:4px}
+ #home .action{clear:both;height:36px;min-height:36px}
+ #home #modes button{height:32px}
+ #weatherMenu button{height:30px}
+}
+@media(max-width:590px) and (orientation:landscape){
+ #garageViews{position:static}
+ .identity{gap:6px;font-size:14px;letter-spacing:1px}
+ #shell nav{gap:3px}
+ #shell nav button{padding:0 5px;white-space:nowrap}
+}
+@media(max-height:373px) and (orientation:landscape){
+ #shell #home{top:auto;transform:none;bottom:2vh}
+ #shell #home h1{position:absolute;clip-path:inset(100%);max-width:1px;overflow:hidden}
+ #home .label{margin-bottom:5px}
+}
+
+
+/* Keep the route rail below the header on tall tablets and beside
+   the mode rail on compact landscape displays. */
+@media(min-width:741px) and (min-height:661px){
+ #courses{top:max(calc(6vh + 45*var(--r)),calc(5.4vh + clamp(34px,5vh,48px) + 6px))}
+}
+@media(max-width:540px) and (orientation:landscape){
+ #courses{left:45vw;gap:3px}
+ #courses button{flex:1 1 auto;padding:0 1px}
+}
+@media(max-width:450px) and (orientation:landscape){
+ .identity span,#weatherMenu svg{display:none}
+ #tuning label{min-width:2em}
+ #courses button{font-size:min(12px,2.68vw)}
+ #courses [data-route=campus] span{min-width:0}
+}

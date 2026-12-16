@@ -324,7 +324,7 @@ const coach={
      lens(ink,[[-.017,-.009],[-.015,.002],[.034,.010],[.969,.010],[1,.004],[1.049,-.018]]);
      lens(optic,[[.013,.005],[.059,.012],[.237,.016],[.69,.017],[.928,.012],[.997,.003]]);
      lens(ruby,[[.115,.0145],[.174,.0187],[.237,.0187],[.30,.013]]);
-     lens(tail,[[.131,.0192],[.242,.0195]]);
+     lens(tail,[[.119,.0192],[.266,.0195]]);
      lens(tail,[[.773,.0182],[.846,.0168]]);
      if(!lite)lens(graphite,[[.913,.0135],[.938,.0136]]);
      // Pressed-in number pocket, shared factory badge and oblique hatch shutline.
@@ -339,6 +339,8 @@ const coach={
          B.rows(reverseLight,lap.map(u=>[rev(u,.581,.0201),rev(u,.720,.0202)]));
          for(let i=0;i<12;i++){
            const t=.302+.055*i;
+          // Individual lozenges cut into the shoulder of the hatch light.
+          B.rows(tail,[.018,.043].map(u=>[rail(t+u,.39,.0179),rail(t+u+.008,.489,.0179)]));
            B.rows(optic,[.0,.014].map(u=>[rail(t+u,.336,.0181),rail(t+u+.029,.745,.0185)]))
          }
          B.pipe(air,lap.map(t=>guide(s*(.587+.021*t),t,.021)),.0022,5);

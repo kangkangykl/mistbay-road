@@ -276,6 +276,7 @@
         const cell=(u,v,d)=>guide(s*(lerp(a,b,u)+.042*v),-.522+.689*v,d);
         B.grid(ruby,3,1,(u,v)=>cell(u,v,.021));
         B.grid(hi,3,1,(u,v)=>cell(.086+.834*u,.14+.64*v,.023));
+        if(!lite)B.grid(tail,3,1,(u,v)=>cell(.10+.80*u,.153+.143*v,.022));
         if(!lite)B.grid(air,1,1,(u,v)=>cell(.47+.048*u,v,.024))
       }
       const stroke=(m,u0,u1,y,c,d,n=lite?5:16)=>B.grid(m,n,1,(u,v)=>guide(s*lerp(u0,u1,u),y+c*v,d));
@@ -679,6 +680,8 @@
     const cell=(m,f,d)=>B.rows(m,[[u,-.31],[u+.016,.075],[u+.028,.436]]
        .map(([x,v])=>[sweep(x,v,d),sweep(x+w*f,v,d)]));
     cell(air,1,.039);cell(hi,.818,.042);
+    // Low-current diagonal prismatic edge; the full crystal only lights at brake.
+    if(!lite)cell(tail,.25,.0405);
    }
    if(!lite)for(const [m,dt,w] of [[satin,.041,.169],[reverseLight,.043,.144]]){
     B.rows(m,edge.map(t=>[sweep(.514+t*.241,-.452-w*.54,dt),sweep(.514+t*.241,-.452+w*.54,dt)]));
@@ -1002,7 +1005,7 @@ car.rear=function(p){
       const ring=(r,d)=>series(lite?19:37,t=>point(t,r,d));
       B.rows(trim,[ring(1.142,.033),ring(1.128,.061),ring(1.028,.073),ring(.21,.063),ring(.001,.063)]);
       B.rows(ruby,[ring(1.062,.069),ring(1,.081),ring(.811,.081),ring(.753,.068)]);
-      B.rows(tail,[ring(.976,.0814),ring(.846,.0816)]);
+      B.rows(tail,[ring(.988,.0814),ring(.815,.0816)]);
       B.rows(hi,[ring(.803,.080),ring(.641,.0804)]);
       B.rows(optic,[ring(.765,.069),ring(.595,.073),ring(.015,.075)]);
       if(!lite){

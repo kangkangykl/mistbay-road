@@ -15,7 +15,15 @@ let book,ctx,scene,camera,renderer,player,rivals,drive,track,race,sound,sun,show
   freeze=false,failed=false,toastTimer=0,gamepadPrev=[],lastView='',snap=true,garageAngle=0;
 const input={gas:0,brake:0,steer:0,handbrake:0}, pressed=new Set(), DRIVING=()=>ctx.phase==='drive'||ctx.phase==='countdown';
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(r));
-async function progress(n,msg){$('bar').value=n;$('task').textContent=msg;await waitFrame()}
+async function progress(n,msg){
+ $('bar').value=n;$('task').textContent=msg;await waitFrame();
+ // The context may be gone before its event reaches the canvas. Stop this
+ // loading pass before the next shader compile. The existing canvas handler
+ // owns the recovery notice, one automatic retry and manual fallback.
+ if(renderer?.getContext().isContextLost()){
+  failed=true;throw Error('图形环境暂时中断')
+ }
+}
 function fail(err){
  if(failed)return;failed=true;console.error(err);$('load').hidden=false;$('bar').hidden=true;
  $('task').textContent='载入受阻：'+(err?.message||String(err))+'。请保留目录内全部文件，用开启硬件加速的 Chrome 或 Edge 重新打开。'
@@ -189,6 +197,72 @@ function adaptive(dt){
 // Switch on the same WebGL context; don't leave stale checkpoint or map listeners.
 const vehicles=new Map();
 let courseGroup=null,changingCourse=false;
+
+// Weather is selected only while parked. No reload, new renderer, course
+// rebuild, or change to timing/physics; regenerate the car reflections in-place.
+let weather=null,weatherMode='day',fallbackNotice=false;
+function reportWeather(busy){
+ if(!busy&&fallbackNotice){
+  fallbackNotice=false;notify('天气载入失败，已恢复晴天')
+ }
+ document.body.dataset.weather=weatherMode;
+ window.dispatchEvent(new CustomEvent('wb:weather-status',{detail:{mode:weatherMode,busy}}))
+}
+function attachWeather(){
+ weather=WBWeather.mount(weatherMode,{
+  T,scene,camera,renderer,courseGroup,sun,hemi:scene.children.find(o=>o.isHemisphereLight),
+  track,id:ctx.route,player,rivals,quality,autoScale,game:ctx
+ });
+ weather.update(player,0,'chase',quality,autoScale)
+}
+function detachWeather(){
+ weather?.dispose();weather=null;
+ liveProbe?.dispose();liveProbe=null;
+}
+async function prepLight(lo,hi){
+ if(weatherMode==='day'){lakeProbe();return}
+ sync(player,0,'chase');cameraPose(0);camera.updateMatrixWorld(true);shadows();
+ ctx.quality=quality;ctx.autoScale=autoScale;
+ window.WBLens?.tick(ctx);
+ // Weather failure is recoverable in a parked garage. Missing core files,
+ // GPU resets and failures of the base renderer keep their own error paths.
+ async function daylight(err){
+  if(failed||window.WBMissingAssets?.size||renderer.getContext().isContextLost())throw err;
+  console.warn('MISTBAY: weather unavailable ('+weatherMode+'); restoring daylight',err);
+  detachWeather();weatherMode='day';fallbackNotice=true;reportWeather(true);
+  await progress(hi,'天气载入失败，正在恢复晴天');
+  lakeProbe()
+ }
+ const mid=lo+(hi-lo)*.32;
+ try{
+  attachWeather();
+  await weather.warm(true,progress,lo,mid)
+ }catch(err){return daylight(err)}
+ lakeProbe();
+ try{await weather.warm(false,progress,mid,hi)}
+ catch(err){return daylight(err)}
+}
+async function selectWeather(e){
+ const mode=e.detail?.mode;
+ if(changingCourse||failed||!$('load').hidden)return;
+ if(!window.WBWeather?.valid(mode)||mode===weatherMode||ctx.phase!=='menu'||book?.active){
+  reportWeather(false);return
+ }
+ changingCourse=true;
+ try{
+  weatherMode=mode;reportWeather(true);
+  $('load').hidden=false;
+  await progress(27,({day:'迎接晨光',night:'点亮沿途灯火',snow:'铺开冬日雪景'})[mode]);
+  detachWeather();
+  await progress(36,'更新赛道光影与车身倒影');
+  await prepLight(36,96);primeEffects(()=>liveProbe?.still());primeEffects(primeSectors);
+  draw(0);await waitFrame();$('load').hidden=true;
+ }catch(err){fail(err)}
+ finally{
+  changingCourse=false;last=0;if(!failed)reportWeather(false)
+ }
+}
+
 // Charge material decode/upload and first-use route buffer creation to the
 // loading screen. Zero changes to physics, race state, controls or lap time.
 async function primeCourse(){
@@ -268,9 +342,9 @@ function installCourse(id){
 }
 function dropCourse(){
  if(!courseGroup)return;
+ detachWeather();
  window.WBLens?.dispose?.();
  race?.dispose?.();$('hud').replaceChildren();
- liveProbe?.dispose();liveProbe=null;
  const assets=new Set();
  courseGroup.traverse(o=>{
   if(o.geometry)assets.add(o.geometry);
@@ -290,15 +364,15 @@ function createRace(){
  return r
 }
 async function loadRoute(id){
- if(changingCourse)return;changingCourse=true;
+ if(changingCourse)return;changingCourse=true;reportWeather(true);
  try{
   $('load').hidden=false;await progress(15,'驶入另一条公路');
   dropCourse();installCourse(id);
   race=createRace();home();
   await progress(70,'采集赛道光照');
-  await primeCourse();lakeProbe();primeEffects(()=>liveProbe?.still());primeEffects(primeSectors);draw(.016);await waitFrame();$('load').hidden=true
+  await primeCourse();await prepLight(70,96);primeEffects(()=>liveProbe?.still());primeEffects(primeSectors);draw(.016);await waitFrame();$('load').hidden=true
  }catch(e){fail(e)}
- finally{changingCourse=false;last=0}
+ finally{changingCourse=false;last=0;if(!failed)reportWeather(false)}
 }
 function colorsFor(m){
  palette[0]=m==='c2'?[0xca917f,'玫铜']:m==='gt9'?[0xa2a7ac,'霜银']:m==='t4'?[0xfffcf4,'珠白']:[0xd93b23,'赤霞'];
@@ -321,7 +395,8 @@ function changeCar(model,colorIndex){
  if(!vehicles.has(model))vehicles.set(model,WBCar.create({model,color:palette[colorIndex][0],lite:false}));
  const car=vehicles.get(model);
  player.car=car;player.root=car.root;player.model=model;scene.add(car.root);
- liveProbe?.bind();park();livery(colorIndex);showroom=0;orbit=garageAngle=0;snap=true;last=0
+ liveProbe?.bind();park();livery(colorIndex);showroom=0;orbit=garageAngle=0;snap=true;last=0;
+ weather?.onCarChange()
 }
 function buildActor(color,lite,model){
  const car=WBCar.create({color,lite,model}),actor={root:car.root,car,model};
@@ -544,6 +619,12 @@ function motionLabel(){
  if(tip){tip.hidden=innerWidth<1100;tip.lastChild.textContent=steady?' 已稳像':' 稳像'}
 }
 function keyboard(){
+ // Tour handlers write the selected route *before* the async load starts.
+ // Ignore captured clicks too while busy (e.g. a queued keyboard activation):
+ // a second click must not change the stored route beneath a different circuit.
+ $('shell').addEventListener('click',e=>{
+  if(changingCourse||!$('load').hidden){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
  // The campus radar dome sits on the optical axis; tuck only the initial
  // control reminder below the lap panel. Race warnings retain their position.
  const rule=document.createElement('style');
@@ -569,7 +650,8 @@ function keyboard(){
  $('quality').onclick=()=>{quality=(quality+1)%3;autoScale=1;resize();save()};
  all('[data-action]').forEach(b=>b.onclick=e=>({reset:recover,menu:home,retry:start})[b.dataset.action](e));
  document.addEventListener('keydown',e=>{
-  if(failed)return;const k=e.code;if(changingCourse)return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(failed||changingCourse||!$('load').hidden)return;
+  const k=e.code;if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(book?.keys(e)){e.preventDefault();return}
   if(photo){if(!e.repeat&&(k==='Escape'||k==='KeyP'))photoMode(false);return}
   if(k==='KeyP'&&!e.repeat&&ctx.phase==='drive'&&ctx.mode==='free'){photoMode(true);return}
@@ -751,6 +833,7 @@ function draw(dt){
  if(ctx.touring&&book.wing.root.visible)sync(book.wing,dt,'chase');
  cameraPose(dt,pose);camera.updateMatrixWorld(true);shadows(pose);track.update(ctx);
  ctx.quality=quality;ctx.autoScale=autoScale;window.WBLens?.tick(renderContext);
+ weather?.update(pose,dt,viewName,quality,autoScale);
  if(DRIVING())race.render();
  sound.update(dt);
  if(liveProbe&&!photo){if(book?.active&&book.takeCut()&&quality!==2&&!ctx.tourDriver&&book.view==='chase')liveProbe.still();else liveProbe.update()}
@@ -825,8 +908,12 @@ async function boot(){
  WBTour.init(ctx,loadRoute,changeCar);
  book=WBBook.setup(ctx,{engage:openBook,release:closeBook});
  keyboard();choose(option);livery(paint);changeView(view,false);soundState();home();
- await progress(87,'预载路面与赛道细节');await primeCourse();lakeProbe();primeEffects(()=>liveProbe?.still());await progress(94,'等待发车');
+ const initial=window.WBWeatherMenu?.value;
+ if(window.WBWeather?.valid(initial))weatherMode=initial;
+ reportWeather(true);
+ await progress(87,'预载路面与赛道细节');await primeCourse();await prepLight(87,93);primeEffects(()=>liveProbe?.still());await progress(94,'等待发车');
  draw(.016);warmCars();primeEffects(primeSectors);draw(.016);await waitFrame();$('load').hidden=true;
+ window.addEventListener('wb:weather',selectWeather);reportWeather(false);
  requestAnimationFrame(frame)
 }
 boot().catch(fail)

@@ -889,10 +889,38 @@ function create({color,lite=false,model='r6'}={}){
   B.box(trim,0,.481,2.294,.49,.133,.052);
   {
     const c=makeCanvas(512,128),ctx=c.getContext('2d');
-    ctx.fillStyle='#141820';ctx.fillRect(0,0,512,128);
-    ctx.strokeStyle='#a6adb7';ctx.lineWidth=4;ctx.strokeRect(6,6,500,116);
-    ctx.fillStyle='#eceff1';ctx.font='italic 800 70px Arial';ctx.textAlign='center';if(model==='t4')ctx.fillText(spec.plate,236,90,326);else ctx.fillText(spec?.plate||(ev?'LEVIN E3':rs?'SWIFT S':'MISTBAY'),236,90);
-    ctx.fillStyle='#ef562d';ctx.beginPath();ctx.moveTo(431,38);ctx.lineTo(453,38);ctx.lineTo(438,88);ctx.lineTo(416,88);ctx.fill();
+    // Twin recessed plate lights, milled lip and factory strokes, baked once.
+    // Artwork stays in the existing 512x128 atlas, including the low LOD.
+    const finishPlate=(...stops)=>{
+      const grad=ctx.createLinearGradient(0,0,0,128);
+      for(const [f,color] of stops)grad.addColorStop(f,color);
+      return grad;
+    };
+    ctx.fillStyle=finishPlate([0,'#647583'],[.09,'#384454'],[.53,'#101625'],[1,'#1c2837']);
+    ctx.fillRect(0,0,512,128);
+    for(const x of [92,420]){
+      const pool=ctx.createRadialGradient(x,7,4,x,7,105);
+      pool.addColorStop(0,'rgba(200,233,255,.34)');pool.addColorStop(1,'rgba(162,200,222,0)');
+      ctx.fillStyle=pool;ctx.fillRect(x-105,0,210,116);
+    }
+    ctx.lineJoin='round';ctx.lineWidth=5;
+    ctx.strokeStyle=finishPlate([0,'#cddae3'],[.12,'#9cabb7'],[.63,'#67778b'],[1,'#a3b0b9']);
+    ctx.strokeRect(6,6,500,116);
+    ctx.fillStyle='#ecf8ff';ctx.fillRect(66,5,52,6);ctx.fillRect(394,5,52,6);
+    for(const x of [26,486]){
+      ctx.fillStyle='#050912';ctx.beginPath();ctx.arc(x,66,9,0,TAU);ctx.fill();
+      ctx.fillStyle='#adbbc9';ctx.beginPath();ctx.arc(x,63,6,0,TAU);ctx.fill();
+      ctx.fillStyle='#283744';ctx.fillRect(x-4,62,8,3);
+    }
+    // A restrained tricolour index leaves the entire model name unobstructed.
+    for(const [i,tint] of ['#784135','#e87043','#ffb15d'].entries()){
+      const x=54+i*17;ctx.fillStyle=tint;ctx.beginPath();ctx.moveTo(x+17,34);
+      ctx.lineTo(x+30,34);ctx.lineTo(x+13,94);ctx.lineTo(x,94);ctx.fill()
+    }
+    const label=spec?.plate||(ev?'LEVIN E3':rs?'SWIFT S':'MISTBAY');
+    ctx.font='italic 900 76px Arial';ctx.textAlign='center';
+    ctx.fillStyle='#030a12';ctx.fillText(label,283,95,316);
+    ctx.fillStyle=finishPlate([0,'#fff'],[.48,'#f8fcff'],[1,'#adbed3']);ctx.fillText(label,283,91,316);
     plane(shell,new T.MeshBasicMaterial({map:tex(c),toneMapped:false}),.455,.113,0,.481,2.322);
   }
   // Wheels are independent rotating knuckles. Local +X points out on the right wheel.
@@ -1031,7 +1059,7 @@ function create({color,lite=false,model='r6'}={}){
     glassMesh.visible=!driving;if(!lite){objects.get(reverseLight).visible=actor.gear<0;}
     if(brake!==wasBrake){
       wasBrake=brake;highMesh.visible=brake;
-      tail.color.setHex(brake?0xff4b30:0xc50f19);ruby.emissive.setHex(brake?0xdf1204:0x41020a);
+      tail.color.setHex(brake?0xff4b30:0xe41429);ruby.emissive.setHex(brake?0xdf1204:0x540512);
     }
     const f=1-Math.exp(-clamp(dt,0,.1)*12);
     ang=(ang-dt*speed/(R*wscl))%TAU;

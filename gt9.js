@@ -525,7 +525,7 @@ const replace=(list,points)=>list.splice(0,list.length,...points);
    const strip=(m,u0,u1,v0,v1,d,n)=>B.rows(m,series(n,t=>{
     const u=lerp(u0,u1,t);return [blade(u,v0,d),blade(u,v1,d)]
    }));
-   strip(tail,0,1.018,.102,.389,.053,half.length);
+   strip(tail,0,1.018,.059,.442,.053,half.length);
    strip(tail,.481,.976,-.705,-.63,.053,lite?10:23);
    if(!lite) {
     strip(satin,.022,.964,.84,.889,.048,36);
@@ -539,6 +539,11 @@ const replace=(list,points)=>list.splice(0,list.length,...points);
     const u=.481+.425*j/cells,w=.334/cells;
     const led=(m,b,h)=>B.rows(m,[[u+.012,-.59],[u,-.097]].map(([t,v])=>[blade(t,v,h),blade(t+b*w,v,h)]));
     led(ruby,1,.048);led(hi,.78,.052);
+    // Scalloped running filaments live below the full stop cells.
+    if(!lite){
+     const l=.105+.147*j/cells;
+     B.rows(tail,[[u+.011,-.565],[u+.008,-.565+l]].map(([a,v])=>[blade(a,v,.050),blade(a+.704*w,v,.050)]));
+    }
    }
    if(cover)B.rows(cover,outer.map(u=>[blade(u,-.966,.043),blade(u,-.764,.055),
     blade(u,-.14,.059),blade(u,.579,.057),blade(u,.894,.045)]));
@@ -630,6 +635,7 @@ const replace=(list,points)=>list.splice(0,list.length,...points);
       .map(([dx,y,d])=>end(1,s*(x+dx*x+k),y,d));
     const a=blade(-.006),b=blade(.006);
     B.panel(air,a);B.panel(air,b);B.band(trim,[...a,a[0]],[...b,b[0]]);
+    if(!lite)B.band(satin,blade(-.003).slice(2,5).map(([u,v,z])=>[u,v,z+.0015]),blade(.003).slice(2,5).map(([u,v,z])=>[u,v,z+.0015]));
    }
   }
  }
