@@ -10,8 +10,8 @@ const B0=[[0,.313],[.21,.312],[.322,.318],[.413,.341],[.534,.354],[.669,.337],[.
 // Face coordinates normalized to the outer front shoulder. The two curves
 // meet at the medial tip and close asymptotically at the tall lateral tip.
 const L0=.514,L1=.963,X=.927,Z=-1.82;
-const LT=[[0,.427],[.035,.453],[.18,.505],[.35,.553],[.56,.610],[.744,.649],[.894,.666],[.953,.659],[.987,.645],[1,.617]];
-const LB=[[0,.427],[.023,.411],[.096,.399],[.281,.382],[.45,.371],[.60,.368],[.708,.382],[.821,.426],[.916,.491],[.979,.568],[1,.617]];
+const LT=[[0,.427],[.035,.453],[.18,.505],[.35,.553],[.56,.610],[.744,.649],[.894,.669],[.953,.662],[.987,.645],[1,.617]];
+const LB=[[0,.427],[.023,.411],[.096,.399],[.281,.391],[.45,.377],[.60,.373],[.708,.395],[.821,.448],[.916,.517],[.979,.568],[1,.617]];
 const PL0=.355,PL1=.963;
 const PL=[[0,.322],[.043,.276],[.14,.212],[.271,.151],[.438,.133],[.637,.131],[.791,.136],[.911,.151],[.966,.164],[1,.177]];
 
@@ -107,9 +107,9 @@ G.WBMclFront=function(ctx){
   // Splitter top has an elevation and a swept rounded lip; its outline is
   // independent of the upper skin but closes against it at the sides.
   const shoe=(s,u,f=0)=>{
-    const outer=sm(.62,1,u),x=X*u*(1.027+.014*outer),
+    const outer=sm(.62,1,u),x=X*u*(1.027+.014*outer)-.020*sm(.8,1,u)*(1-f)**2,
       y=.102+.019*outer+.027*sm(.933,1,u),z=zTop(u)-.044+.047*sm(.515,.18,u)-.075*sm(.45,.9,u)*sm(1,.88,u);
-    return noClip([s*x-s*.038*f*sm(.801,1,u),y+.007*sin(pi*f)-.022*f,z+lerp(.242,.174,sm(.818,1,u))*f]);
+    return noClip([s*x-s*.038*f*sm(.801,1,u),y+.007*sin(pi*f)-.022*f,z+lerp(.242,.174,sm(.818,1,u))*f+(.024+.017*sm(.54,.96,u))*(1-f)**2]);
   };
   // Build an adhesive, finite-width ribbon. The shape of the light is
   // produced by its lens trace, never by a cluster of disconnected spheres.
@@ -130,11 +130,11 @@ G.WBMclFront=function(ctx){
     B.rows(carbon,lin(.516,.942,N(14,36)).map(u=>[p(u,.096,.059),p(u,.172,.093),p(u,.285,.131),p(u,.357,.153)]));
     const bladeU=lin(.554,.942,N(20,38));
     const bladeY=u=>{
-      const t=clamp((u-.554)/.388);return .430+.064*t+.068*t*t+.006*sin(pi*t);
+      const t=clamp((u-.554)/.388);return .431+.069*t+.052*t*t+.031*t*t*t;
     };
-    const w=t=>.012*sm(.19,.246,t)*sm(1,.96,t);
-    ribbon(lacquer,s,bladeU,bladeY,t=>.039*sm(0,.13,t)*sm(1,.952,t),.029,3);
-    ribbon(polished,s,bladeU,bladeY,t=>.018*sm(.076,.238,t)*sm(1,.953,t),.020,3);
+    const w=t=>.010*sm(.068,.19,t)*sm(1,.95,t);
+    ribbon(lacquer,s,bladeU,bladeY,t=>.030*sm(0,.14,t)*sm(1,.91,t),.029,3);
+    ribbon(polished,s,bladeU,bladeY,t=>.013*sm(.076,.22,t)*sm(1,.90,t),.020,3);
     ribbon(drl,s,bladeU,u=>bladeY(u)-.004,w,.015,3);
     if(!lite){
       // The upper optic is a single tapered reflector behind a smoked brow.
@@ -152,8 +152,8 @@ G.WBMclFront=function(ctx){
       B.orb(bright,...face(s,.899,f(.899),.017),.014,.010,.006,12);
       ribbon(enamel,s,lin(.572,.934,25),u=>lerp(btm(u),top(u),.14),t=>.012*sin(pi*t),.047);
       for(let i=1;i<8;i++){
-        const u=.544+.0461*i,y=bladeY(u),q=face(s,u,y,.0166);
-        B.pipe(polished,[offset(q,-.009*s,.013,0),offset(q,.003*s,.012,-.001),offset(q,.012*s,.004,-.0005)],.00145,4);
+        const u=.544+.0461*i,y=bladeY(u),q=face(s,u,y,.022);
+        B.pipe(polished,[offset(q,-.007*s,.006,0),offset(q,.002*s,.005,-.001),offset(q,.009*s,.001,-.0005)],.00092,4);
       }
       // Small bumper parking sensor, just below the eye's inner corner.
       const ring=series(17,t=>face(s,.70+.0067*cos(t*tau)/X,.342+.0067*sin(t*tau),-.0016));
@@ -250,7 +250,7 @@ G.WBMclFront=function(ctx){
     const gate=union(lin(0,1,N(13,32)),[.838,.933,1]);
     B.rows(carbon,gate.map(u=>series(N(4,8),t=>shoe(s,u,t))));
     B.rows(carbon,gate.map(u=>{
-      const a=shoe(s,u),d=.015+.005*sm(.8,1,u); return [offset(a,0,-d,.016),offset(a,0,-d*.34,-.004),a,offset(a,0,.005,.012)];
+      const a=shoe(s,u),d=.011+.003*sm(.8,1,u); return [offset(a,0,-d,.016),offset(a,0,-d*.34,-.004),a,offset(a,0,.005,.012)];
     }));
     B.rows(ink,gate.map(u=>{
       const a=shoe(s,u),b=shoe(s,u,1);return [offset(a,0,-.012,.014),offset(b,0,-.014,.025),b];

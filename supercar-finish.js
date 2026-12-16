@@ -9,7 +9,7 @@ const done=new WeakSet(),occlusion=new WeakMap(),clamp=x=>Math.max(0,Math.min(1,
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 function modify(m,key,op){
  const prev=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
- m.customProgramCacheKey=()=>k+'|mistbay-finish-6:'+key;
+ m.customProgramCacheKey=()=>k+'|mistbay-finish-7:'+key;
  m.onBeforeCompile=function(shader,renderer){prev.call(this,shader,renderer);op(shader)};
  m.needsUpdate=true;
 }
@@ -17,45 +17,34 @@ function place(shader,token,code){const t='#include <'+token+'>';shader.fragment
 function paint(m,model,lite){
  const lt=model==='mcl';
  m.metalness=lt?.30:.38;
- m.roughness=lite?(lt?.37:.34):(lt?.405:.365);
+ m.roughness=lite?(lt?.365:.345):(lt?.377:.351);
  if(lite)return;
  // Pearl/aluminium pigment carries the broad lobe; the untinted varnish
  // catches real tree, kerb and building highlights with a narrower lobe.
  // Satin clear film: broaden the reflected scene without flattening the glass or trim.
- m.clearcoat=lt?.78:.84;m.clearcoatRoughness=lt?.285:.246;
+ m.clearcoat=lt?.68:.73;m.clearcoatRoughness=lt?.269:.244;
  m.specularIntensity=lt?1:.97;
  modify(m,model,sh=>{
   if(sh.uniforms.wbFinish)sh.uniforms.wbFinish.value.set(lt?.18:.165,lt?.59:.53,lt?.032:.024);
   sh.fragmentShader=sh.fragmentShader.replace(/\n\s*float wbYellow=smoothstep[^\n]+\n\s*float wbDay=[^\n]+\n\s*gl_FragColor\.rgb \*= mix\(vec3\(1\.\),vec3\(\.993,\.713,\.082\),wbDay\*wbYellow\);/,'');
-  // ACES compression can make warm yellow a glossy bronze. Recover its
-  // reference pigment hue, not the separate sharp neutral lacquer reflection.
-  // This is applied only to the designated yellow, never alternate liveries.
-  if(!lt){
-   const token='#include <tonemapping_fragment>';
-   sh.fragmentShader=sh.fragmentShader.replace(token,`
-    ${token}
-    float mfResolvedClear=0.;
-    #ifdef USE_CLEARCOAT
-     mfResolvedClear=dot(clearcoatSpecular,vec3(.21,.72,.07))/
-       max(.008,dot(outgoingLight,vec3(.21,.72,.07)));
-    #endif
-    float mfColorMask=mfYellow*(1.-smoothstep(.075,.36,mfResolvedClear));
-    gl_FragColor.rgb*=mix(vec3(1.),vec3(.997,.825,.222),mfColorMask*.86);
-   `);
-  }
+  // Keep paint chroma in linear base-colour space. Post-tone RGB gels
+  // also tint environment reflections and direct glints on the varnish.
+  sh.fragmentShader=sh.fragmentShader.replace(
+    'mix(.42,1.,wbDepth)','mix(.60,1.,wbDepth)'
+  );
   place(sh,'clearcoat_normal_fragment_begin',`
    float mfRoll=smoothstep(.10,.76,vPress.y);
    // Diffuse pigment stays under the clearcoat; yellow never tints the sun.
    float mfYellow=smoothstep(.16,.46,diffuse.g-diffuse.b)*smoothstep(.20,.60,diffuse.r-diffuse.b);
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.995,.875,.550),${lt?'0.':'mfYellow'});
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.995,.802,.150),${lt?'0.':'mfYellow'});
    // Pigment darkens obliquely under the wider metallic base lobe.
    // Only neutral pearl paint shifts cool. Keep the varnish untinted.
    float mfGrazing = 1. - clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
    float mfFlop = mfGrazing*mfGrazing;
    float mfPearl = ${lt?'smoothstep(.42,.77,min(diffuse.r,min(diffuse.g,diffuse.b)))':'0.'};
    diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.953,1.),mfPearl*mfFlop);
-   diffuseColor.rgb*=(.92+.07*mfRoll)*(1.-.19*mfFlop);
-   roughnessFactor+=.022*mfFlop;
+   diffuseColor.rgb*=(.976+.024*mfRoll)*(1.-.080*mfFlop);
+   roughnessFactor+=.012*mfFlop;
    roughnessFactor+=.018*(1.-mfRoll)-.009*(1.-wbFace);
   `);
   if(sh.fragmentShader.includes('vec3 totalDiffuse = reflectedLight.directDiffuse')){
@@ -63,7 +52,7 @@ function paint(m,model,lite){
     // Keep the wheelhouse and folded lower rocker out of the bright sky dome.
     float mfRecess=smoothstep(.07,.51,vPress.y);
     reflectedLight.indirectDiffuse*=.69+.31*mfRecess;
-    reflectedLight.indirectSpecular*=.70+.36*mfRecess;
+    reflectedLight.indirectSpecular*=(.70+.36*mfRecess)*(1.-.13*${lt?'0.':'mfYellow'});
     #ifdef USE_CLEARCOAT
      clearcoatSpecular*=.72+.26*mfRecess;
     #endif
@@ -73,7 +62,7 @@ function paint(m,model,lite){
    place(sh,'transmission_fragment',`
     float mfRecess=smoothstep(.07,.51,vPress.y);
     totalDiffuse-=reflectedLight.indirectDiffuse*.31*(1.-mfRecess);
-    totalSpecular*=.72+.33*mfRecess;
+    totalSpecular*=(.72+.33*mfRecess)*(1.-.13*${lt?'0.':'mfYellow'});
     #ifdef USE_CLEARCOAT
      clearcoatSpecular*=.72+.26*mfRecess;
     #endif

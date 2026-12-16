@@ -141,7 +141,12 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    const B0=at(x,y-.013,-.096-fold*.47),B1=at(x,y+.001,-.080-fold*.56),B2=at(x,y+.015,-.060-fold*.53);
    const hump=mix(y,va,.71),leak=gap*.012;
    const surf=(k,d)=>at(x,k,d-fold*.82);
-   lows.push([B0,B1,B2,surf(hump,-.011),surf(mix(va,hump,.22),-.005),surf(va,.008-leak)]);
+   // Step the optical surround into a separate lower dark return. The body
+   // colour resumes only at the stamped trailing lip, not across the deep wall.
+   const shoulder=sm(.14,.51,a);
+   const creaseY=mix(y,va,.59+.055*(1-shoulder));
+   lows.push([B0,B1,B2,surf(creaseY,-.043+.019*shoulder),surf(creaseY+.004,-.018),
+    surf(hump+.004,-.009),surf(mix(va,hump,.22),-.005),surf(va,.008-leak)]);
    const joinBack=.026*sm(.788,.907,a);
    tops.push([surf(vb,.008-leak),surf(max(vb+.003,b+.014),.012-joinBack),
     surf(max(vb+.003,b+.021),.004-joinBack),at(x,max(vb,b+.025),-.015-joinBack)]);
@@ -172,7 +177,9 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  // It narrows fore-aft toward its ends; three pairs of stations soften
  // pressure shoulders without rounding the outer stamp line.
  const waist=bodyGroups[0].lows.slice(1).reverse().concat(bodyGroups[1].lows);
- B.rows(paint,waist);
+ B.rows(coated,waist.map(row=>row.slice(0,4)));
+ B.rows(cloth,waist.map(row=>row.slice(3,5)));
+ B.rows(paint,waist.map(row=>row.slice(4)));
  B.rows(paint,bodyGroups[0].tops.slice(1).reverse().concat(bodyGroups[1].tops));
  const wch=(x,t,under)=>{
   const a=abs(x),leading=curve([[0,2.027],[.19,2.016],[.34,2.012],[.56,1.998],[.74,2.004],[.863,2.051]],a);

@@ -48,7 +48,9 @@ const frontTop=(s,u)=>[s*.955*u,.651-.007*u*u+.139*sm(.44,1,u)+.006*sin(PI*u)**2
  tailTop=(s,u)=>[s*.937*u,.836+.006*ease(u)+.015*sin(PI*u)**2,A],
  // Fixed shoulder stays at A. The lower return sweeps forward into the
  // outer diffuser, rather than presenting a vertical sidewall aft of the wheel.
- tailSide=(s,v)=>[s*(.937+.032*sin(PI*v)-.103*(1-v)**2),.145+.697*v,A-.040*(1-v)**1.65];
+ lowerQuarter=v=>sin(PI*v)**1.35*sm(.97,.57,v),
+ tailSide=(s,v)=>[s*(.937+.032*sin(PI*v)-.103*(1-v)**2-.034*lowerQuarter(v)),
+  .145+.697*v,A-.040*(1-v)**1.65-.070*lowerQuarter(v)];
 const tailFace=(s,x,y,d=0)=>[s*x,y,2.307-.292*pow(sat(x/.937),2.55)+d];
 const side=(s,z,v,d=0)=>{
  if(abs(z-F)<1e-11)return lift(frontSide(s,v),s*d);
@@ -66,8 +68,9 @@ const side=(s,z,v,d=0)=>{
  const lower=(.042+.023*sm(.320,.61,z))*(1-v)**2;
  const prow=sm(-1.69,F,z),cap=sm(1.872,A,z),sw=1-max(prow,cap);
  const offset=(crest-lower-(depression+turned)*sm(.0,.15,v)*sm(1,.87,v))*sw;
- const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2) +cap*(.032*sin(PI*v)-.103*(1-v)**2);
- return [s*(width(z)+offset+boundaryOffset+d),y,z-.040*cap*(1-v)**1.65]
+ const turn=sm(1.778,A,z)*lowerQuarter(v);
+ const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2) +cap*(.032*sin(PI*v)-.103*(1-v)**2)-.034*turn;
+ return [s*(width(z)+offset+boundaryOffset+d),y,z-.040*cap*(1-v)**1.65-.070*turn]
 };
 const screenEnd=(s,u)=>[s*.734*u,.795-.019*u*u,-1.089+.093*u*u];
 function screen(s,t,u){
@@ -366,12 +369,19 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
         const t=mix(z0,z1,v);return lift(fender(s,t,mix(lo(t),hi(t),u)),0,-.037,0)
       });
       for(let i=0;i<2;i++){
-         const start=.258+i*.122;
+         const start=.271+i*.113;
          const fins=points(n(7,17),u=>{
-           const t=start+.041*u+.013*sin(PI*u),a=fender(s,t,mix(lo(t)+.012,hi(t)-.012,u)),sweep=sin(PI*u)**.85;
-           return [lift(a,0,-.018,-.025),lift(a,0,-.006,-.012),
-               lift(a,0,.0135*sweep+.002,.010),lift(a,0,.0065*sweep,.026),
-               lift(a,0,-.014,.061),lift(a,0,-.032,.070)]
+           const t=start+.041*u+.013*sin(PI*u),sweep=sin(PI*u)**.85;
+           // Evaluate each station against the local fender, rather than translating
+           // a fixed point through the painted arch. The louver's crown stays below
+           // the opening lip and fades deeper as it approaches either end.
+           const sample=(advance,depth)=>{
+             const v=t+advance, pad=.10+.075*abs(2*u-1);
+             return lift(fender(s,v,mix(lo(v),hi(v),mix(pad,1-pad,u))),0,-depth,0);
+           };
+           return [sample(-.022,.023),sample(-.009,.012),
+               sample(.011,.009-.004*sweep),sample(.029,.012-.003*sweep),
+               sample(.055,.022),sample(.068,.034)]
          });
          B.rows(carbon,fins);B.band(ink,fins.map(r=>r[5]), fins.map(r=>lift(r[5],0,-.010,.008)));
          if(!lite)B.pipe(satin,fins.map(q=>lift(q[2],0,.0006,0)),.0010,4);

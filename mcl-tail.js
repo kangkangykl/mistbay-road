@@ -66,7 +66,15 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  const topY=a=>curve([[0,.837],[.25,.833],[.46,.855],[.65,.86],[.782,.838],[.880,.823],[.928,.793],[.943,.77]],abs(a));
  const archHi=a=>curve([[0,.637],[.21,.633],[.337,.614],[.51,.607],[.621,.612],[.73,.64],[.822,.686],[.891,.718],[.924,.754],[.943,.77]],abs(a));
  const archLo=a=>curve([[0,.536],[.185,.533],[.298,.526],[.401,.500],[.492,.455],[.589,.369],[.65,.294],[.713,.236],[.791,.179],[.838,.191],[.873,.219],[.91,.266],[.943,.4]],abs(a));
- const ext=(x,y,d=0)=>[x,y,zBent(x)+.087*(.63-y)+d];
+ // Pull the outer return in progressively, with enough trailing length for
+ // the rear quarter highlight to flow into the lamp housing. The same
+ // spatial map positions the skin, lamp, mesh rims and internal ducts.
+ const ext=(x,y,d=0)=>{
+  const a=abs(x),w=sm(.726,.943,a),shoulder=sm(.338,.574,y);
+  const cheek=sm(.156,.356,y)*sm(.763,.425,y);
+  return [x-Math.sign(x)*w*(.019+.021*shoulder+.019*cheek),y,
+   zBent(x)+.087*(.63-y)+w*(.034+.019*shoulder-.044*cheek)+d];
+ };
  const clean=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?a:null;
  const seamTop=(s,u)=> clean(mclSections?.tailTop?.(s,u))||[s*.943*u,.836+.013*sin(u*Math.PI)-.066*u**6,2.015];
  const seamSide=(s,v)=> clean(mclSections?.tailSide?.(s,v))||[s*(.890+.053*sm(0,.33,v)),mix(.145,.77,v),2.015];
@@ -269,13 +277,22 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     const f=sm(.883,1,v);
     rim=between(rim,target,f);
    }
-   const bulge=.021*sm(.18,.47,y)*sm(1,.81,v);
-   return [shift(from,-s*.001,-.0005,-.005),from,shift(between(from,rim,.29),s*.76*bulge,0,0),
-      shift(between(from,rim,.67),s*.86*bulge,0,0),
+   // Longitudinal tangent at the existing quarter seam, then turn across
+   // the back. Match the bow carrier tangent so there isn't a second crease
+   // where the painted strip meets the stamped bumper and light recess.
+   const span=max(.028,rim[2]-from[2]), corner=sm(.13,.45,v)*sm(1,.91,v);
+   const cheek=sm(.156,.356,y)*sm(.763,.425,y);
+   const near=shift(from,s*(.001+.006*corner-.008*cheek),0,span*.38);
+   const far=shift(rim,s*(.008+.010*corner+.013*cheek),0,-span*.29);
+   const at=t=>{const q=1-t;return from.map((u,i)=>q**3*u+3*q*q*t*near[i]+3*q*t*t*far[i]+t**3*rim[i])};
+   return [shift(from,-s*.001,-.0005,-.005),from,...[.16,.32,.50,.68,.86].map(at),
       rim,shift(rim,-s*.007,-.004,-.012)];
   });
-  B.rows(paint,sideStrip.map(r=>r.slice(0,5)));
-  B.rows(carbon,sideStrip.map(r=>r.slice(4)));
+  // Span is fore-to-aft while the station runs bottom-to-top. Reverse
+  // the right shell stations so these mirrored surfaces both face out.
+  const outward=s>0?sideStrip.slice().reverse():sideStrip;
+  B.rows(paint,outward.map(r=>r.slice(0,-1)));
+  B.rows(carbon,outward.map(r=>r.slice(-2)));
  }
  
  for(const s of S){
