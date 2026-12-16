@@ -67,7 +67,17 @@ const side=(s,z,v,d=0)=>{
     depth*(.023*bell(y,.665+.092*sm(-.23,.73,z),.151)+.024*bell(y,valley-.14,.074))*sin(PI*v);
  const lower=(.042+.023*sm(.320,.61,z))*(1-v)**2;
  const prow=sm(-1.69,F,z),cap=sm(1.872,A,z),sw=1-max(prow,cap);
- const offset=(crest-lower-(depression+turned)*sm(.0,.15,v)*sm(1,.87,v))*sw;
+ // Fill the upper door shoulder in a continuous strip, and keep the
+ // lower cut concentrated below it rather than collapsing the whole door.
+ // The extra cross-section is off the arch cut and tapers to zero before
+ // the rear buttress, where it shares the original wheel/bumper contour.
+ const door=sm(-1.055,-.84,z)*sm(.831,.601,z),
+  shoulderFill=door*.029*bell(y,.700+.023*sm(-.55,.55,z),.139),
+  temper=door*sm(-.12,.52,z),
+  bodyCut=door*.011*sm(.465,.100,z)*bell(y,.329+.057*sm(-.78,.46,z),.135),
+  forwardSpillway=.020*sm(-1.69,-1.45,z)*sm(-.74,-1.03,z)*bell(v,.5,.30);
+ const offset=(crest-lower-(depression+turned)*sm(.0,.15,v)*sm(1,.87,v)
+   +(shoulderFill-bodyCut+forwardSpillway+temper*(depression*.31+turned*.68))*sin(PI*v))*sw;
  const turn=sm(1.778,A,z)*lowerQuarter(v);
  const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2) +cap*(.032*sin(PI*v)-.103*(1-v)**2)-.034*turn;
  return [s*(width(z)+offset+boundaryOffset+d),y,z-.040*cap*(1-v)**1.65-.070*turn]
@@ -182,18 +192,21 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       // Flank is a real thin shell. It ends above the true tyre radius
       // instead of painting a fake wheel circle on a slab.
       const row=(z,v0=0,v1=1)=>points(vs,u=>side(s,z,mix(v0,v1,u)));
-      B.rows(paint,zs(F,A).map(z=>row(z)));
+      const flankRows=zs(F,A).map(z=>row(z));
+      B.rows(paint,s>0?flankRows:flankRows.slice().reverse());
       // The narrow forward-facing slot is behind the front wheel.
       // Both lips follow the door pressing so the duct tapers flush aft.
       const scoop=points(n(10,27),t=>{
-        const z=-.895+.441*t, y=.675-.303*t-.032*sin(PI*t),h=sin(PI*t)**1.18;
+        const z=-.913+.501*t, y=.655-.299*t-.050*sin(PI*t),h=sin(PI*t)**1.36;
         const at=(dy,out)=>side(s,z,sat((y+dy-archFloor(z))/(yb(z)-archFloor(z))),out);
-        return [at(.008*h,.003),at(-.006*h,.012*h+.003),
-          at(-.038*h,.043*h+.003),at(-.060*h,.047*h+.003),at(-.146*h,.001)];
+        // A narrow dark reveal, followed by a shallow painted return.
+        // Avoid a broad floating black patch or a chrome facet on the door.
+        return [at(.006*h,.0016),at(-.002*h,.004*h+.0016),
+          at(-.018*h,.007*h+.0016),at(-.039*h,.012*h+.0016),at(-.092*h,.0016)];
       });
       B.rows(carbon,scoop.map(r=>r.slice(0,3)));
       B.rows(paint,scoop.map(r=>r.slice(2)));
-      if(!lite)B.pipe(trim,scoop.map(r=>r[2]),.00135,4);
+      if(!lite)B.pipe(carbon,scoop.map(r=>r[2]),.0008,4);
       // Wheelarch return flanges and recessed tubs, independent of wheel spin.
       for(const a of [-1.35,1.35]){
         const r=a<0?.392:.404;
@@ -297,7 +310,9 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
     const fender=(s,t,u)=>{
       const a=hood(s,t,1),b=side(s,a[2],1),p=blend(a,b,u);
       const k=bell(a[2],-1.468,.284);
-      const liftY=(.063*k+.006)*pow(sin(PI*u),1.38)*sm(0,.20,t);
+      // The shoulder curvature is weighted toward the wheel rather than
+      // centered as a separate peaked cap. Shared hood/side edges stay exact.
+      const liftY=(.047*k+.006)*pow(sin(PI*u),1.26)*(.82+.26*u)*sm(0,.20,t);
       p[1]+=liftY;
       return p
     };
@@ -554,11 +569,28 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
     warpRear(W,Wing.position.z);
     Wing.position.z=compact(Wing.position.z);
     W.flush(!lite,true);
-    const ext={...ctx,mclSections:{...currentSections,topU:frontUS,sideV:frontVS,tailU:tailUS,tailV:tailVS},carbon,wing,arch:archFloor,
+    const ext={...ctx,mclSections:{...currentSections,flank:side,topU:frontUS,sideV:frontVS,tailU:tailUS,tailV:tailVS},carbon,wing,arch:archFloor,
       frontTop,frontSide,tailTop,tailSide,tailFace};
     if(typeof G.WBMclFront==='function')G.WBMclFront(ext);
     if(typeof G.WBMclTail==='function')G.WBMclTail(ext);else G.WBMclTail?.details?.(ext);
     warpRear(B);
+    // Weld coincident paint boundaries only in the rear quarter, so seam
+    // lighting follows the shared shell instead of the patch normals.
+    const skin=B.sets.get(paint);
+    if(skin){
+      const ids=new Uint32Array(skin.p.length/3),seen=new Map();
+      for(let k=0;k<ids.length;k++){
+        const x=skin.p[3*k],y=skin.p[3*k+1],z=skin.p[3*k+2];ids[k]=k;
+        if(z<1.73||z>2.24||abs(x)<.655||y<.147)continue;
+        const token=[x,y,z].map(a=>Math.round(a*120000)).join(':');
+        if(seen.has(token))ids[k]=seen.get(token);else seen.set(token,k);
+      }
+      let w=0;for(let j=0;j<skin.i.length;j+=3){
+        const a=ids[skin.i[j]],b=ids[skin.i[j+1]],c=ids[skin.i[j+2]];
+        if(a!==b&&b!==c&&a!==c){skin.i[w++]=a;skin.i[w++]=b;skin.i[w++]=c;}
+      }
+      skin.i.length=w;
+    }
   }
 };
 })(window);

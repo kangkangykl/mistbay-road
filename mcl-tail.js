@@ -83,21 +83,21 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  const all=sideXs.slice(1).reverse().map(x=>-x).concat(sideXs);
  const finishSide=lite?carbon:trim;
 
+ const skinSamples=lite?7:13;
+ const rollingDeck=(s,u,t)=>{
+  const a=seamTop(s,u),q=ext(a[0],topY(a[0]),-.023);
+  return shift(between(a,q,t),0,.009*sin(Math.PI*t)*sm(1,.78,u),0);
+ };
  for(const s of S){
-
-  const topStations=Array.isArray(mclSections?.tailU)?mclSections.tailU:sep(lite?12:27,u=>u);
-  const upper=topStations.map(u=>{
-   const a=seamTop(s,u),y=topY(a[0]),p=ext(a[0],y,-.023);
-   const seam=shift(a,0,-.001,-.007);
-   const roll=t=>shift(between(a,p,t),0,.009*sin(Math.PI*t)*sm(1,.78,u),0);
-   return [seam,a,roll(.29),roll(.67),p,ext(a[0],y-.008,-.015),ext(a[0],y-.022,-.028)];
-  });
-  // Most of the top strip is open/vent black, only shoulders are painted.
-
+  const topStations=mclSections?.tailU||sep(lite?12:27,u=>u);
+  const upper=topStations.map(u=>sep(skinSamples,t=>rollingDeck(s,u,t)));
   const split=topStations.findIndex(v=>v>=.655);
-  B.rows(carbon,upper.slice(0,split+1).map(a=>a.slice(0,6)));
-  B.rows(paint,upper.slice(split).map(a=>a.slice(0,6)));
-  B.rows(finishSide,upper.map(a=>a.slice(5)));
+  B.rows(carbon,upper.slice(0,split+1));
+  B.rows(paint,s>0?upper.slice(split):upper.slice(split).reverse());
+  B.rows(finishSide,topStations.map(u=>{
+   const b=rollingDeck(s,u,1),edge=1-sm(.87,1,u);
+   return [b,shift(b,0,-.008*edge,.008*edge),shift(b,0,-.022*edge,-.005*edge)];
+  }));
 
 
  }
@@ -227,7 +227,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 
  // White transverse belt. The pockets at the end are holes in the belt,
  // physically closed by a carbon-lined duct only on the inside.
- const leafLo=.679,leafHi=.922;
+ const leafLo=.699,leafHi=.932;
  const well=(x,t,down)=>{
   const end=sm(.822,.943,abs(x))*(1-sm(.204,.585,t));
   return ext(x-Math.sign(x)*.014*end,t,down+.014*sm(.62,.9,abs(x))*sin(t*Math.PI)-.039*end);
@@ -236,7 +236,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   const a=abs(x),k=clamp((a-leafLo)/(leafHi-leafLo)),w=sin(Math.PI*k)**1.29;
   const floor=archLo(x)+.027,roof=archHi(x)-.033;
   const c=clamp(curve([[.66,.291],[.71,.283],[.77,.285],[.821,.301],[.889,.340],[.921,.395],[.943,.453]],a),floor+.015,roof-.015);
-  return {m:c-min(.053*w,(c-floor)*.89),h:c+min(.056*w,(roof-c)*.89)};
+  return {m:c-min(.038*w,(c-floor)*.89),h:c+min(.041*w,(roof-c)*.89)};
  };
  const pressed=(x,y)=>{
   const a=abs(x),lo=archLo(x),hi=archHi(x);
@@ -245,58 +245,14 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  };
 
  const coat=(x,y,d=0)=>well(x,y,pressed(x,y)+d);
- const edgeWidth=y=>{
-  if(y<archLo(.791))return mix(.761,.791,sm(.145,archLo(.791),y));
-  if(y>=.400)return .943;
-  let a=.791,b=.943;
-  for(let i=0;i<23;i++){const m=(a+b)*.5;if(archLo(m)<y)a=m;else b=m;}
-  return (a+b)*.5;
- };
- // Match the side quarter to the same curve that creates the visible
- // white/black boundary. A straight closeout plate would cut across the fin.
+ // One shared perimeter: sample the rear bumper once, then use those exact
+ // outline vertices as the outer termination of the long quarter return.
+ // In particular, the low perimeter wraps the slit and the deck closes at
+ // an actual shared top point. No hidden face is laid over the joint.
+ const returnX=lite?[.791,.813,.846,.873,.896,.916,.932,.943]:[.791,.804,.818,.835,.851,.868,.882,.894,.905,.915,.925,.934,.943];
+ const outlineLine=[...new Set(sideXs.concat(returnX,sep(lite?9:18,u=>mix(leafLo,leafHi,u))))].sort((a,b)=>a-b);
  for(const s of S){
-  const param=(Array.isArray(mclSections?.tailV)?mclSections.tailV:sep(lite?7:16,u=>u));
-
-  
-  // Extra subdivisions ride _on_ the existing seam's straight edge; use
-  // the analytic bumper boundary only for the far end of the loft.
-  const vs=[...param];
-  for(let i=1;i<param.length;i++)vs.push((param[i-1]+param[i])*.5);
-  vs.sort((a,b)=>a-b);
-  const frontAt=v=>{
-    if(v<=0||v>=1)return seamSide(s,v);
-    let n=1;while(n<param.length-1&&v>param[n])n++;
-    return between(seamSide(s,param[n-1]),seamSide(s,param[n]),(v-param[n-1])/(param[n]-param[n-1]));
-  };
-  const sideStrip=vs.map(v=>{
-   const from=frontAt(v),y=from[1],x=s*edgeWidth(y),low=clamp(y,archLo(x),archHi(x));
-   let rim0=coat(x,low),rim=shift(rim0,0,y-low,0);
-   if(y<low)rim=shift(rim,-s*.011*(1-sm(.145,low,y)),0,-.052*(1-sm(.145,low,y)));
-   if(v>.883){
-    const target=ext(s*.937,topY(.937),-.023);
-    const f=sm(.883,1,v);
-    rim=between(rim,target,f);
-   }
-   // Longitudinal tangent at the existing quarter seam, then turn across
-   // the back. Match the bow carrier tangent so there isn't a second crease
-   // where the painted strip meets the stamped bumper and light recess.
-   const span=max(.028,rim[2]-from[2]), corner=sm(.13,.45,v)*sm(1,.91,v);
-   const cheek=sm(.156,.356,y)*sm(.763,.425,y);
-   const near=shift(from,s*(.001+.006*corner-.008*cheek),0,span*.38);
-   const far=shift(rim,s*(.008+.010*corner+.013*cheek),0,-span*.29);
-   const at=t=>{const q=1-t;return from.map((u,i)=>q**3*u+3*q*q*t*near[i]+3*q*t*t*far[i]+t**3*rim[i])};
-   return [shift(from,-s*.001,-.0005,-.005),from,...[.16,.32,.50,.68,.86].map(at),
-      rim,shift(rim,-s*.007,-.004,-.012)];
-  });
-  // Span is fore-to-aft while the station runs bottom-to-top. Reverse
-  // the right shell stations so these mirrored surfaces both face out.
-  const outward=s>0?sideStrip.slice().reverse():sideStrip;
-  B.rows(paint,outward.map(r=>r.slice(0,-1)));
-  B.rows(carbon,outward.map(r=>r.slice(-2)));
- }
- 
- for(const s of S){
-  const line=[...new Set(sideXs.concat(sep(lite?9:18,u=>mix(leafLo,leafHi,u))))].sort((a,b)=>a-b);
+  const line=outlineLine;
   const upper=[],lower=[];
   for(const q of line){
    const x=s*q,hi=archHi(x),lo=archLo(x),{m,h}=hatch(x);
@@ -304,10 +260,81 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    const inleaf=sm(leafLo,leafLo+.020,q)*sm(leafHi,leafHi-.018,q);
    upper.push([coat(x,hi+.004,-.005),coat(x,hi-.003),coat(x,hi-.016),coat(x,mix(h1,hi,.59)),
      coat(x,mix(h1,hi,.22)),coat(x,h1,-.004*inleaf)]);
-   lower.push([coat(x,l1,-.004*inleaf),coat(x,mix(lo,l1,.58)),coat(x,mix(lo,l1,.22)),coat(x,lo+.013),
+   // Keep the lower rim monotone even when the shallow outboard duct
+   // drives l1 close to lo. A fixed 13 mm station could cross the
+   // preceding 22% station and leave the zipper facing the wrong edge.
+   lower.push([coat(x,l1,-.004*inleaf),coat(x,mix(lo,l1,.58)),coat(x,mix(lo,l1,.22)),
+    coat(x,min(lo+.013,mix(lo,l1,.12))),
     coat(x,lo-.003),coat(x,lo-.013,-.012)]);
   }
-  B.rows(paint,upper);B.rows(paint,lower);
+  B.rows(paint,s>0?upper:upper.slice().reverse());B.rows(paint,s>0?lower:lower.slice().reverse());
+  const deck=seamTop(s,1),landing=ext(deck[0],topY(deck[0]),-.023);
+  const border=line.map((q,i)=>[q,lower[i].at(-1)]).filter(([q])=>q>=.791).map(([,pt])=>pt);
+  border.unshift(shift(border[0],-s*.013,.145-border[0][1],-.026));
+  border.push(...lower.at(-1).slice(0,-1).reverse(),...upper.at(-1).slice(0,-1).reverse());
+  // The shoulder and deck share their last painted top station.
+  border.push(shift(landing,0,.009,0),shift(landing,0,.033,0),shift(landing,0,.057,0));
+  const vOrder=border.sort((a,b)=>a[1]-b[1]).filter((p,i,ps)=>!i||p[1]-ps[i-1][1]>1e-6);
+  const param=mclSections?.tailV||sep(lite?7:16,u=>u);
+  const starts=param.map(v=>seamSide(s,v));
+  const sampleY=(mesh,y)=>{
+   if(y<=mesh[0][1])return mesh[0];
+   if(y>=mesh.at(-1)[1])return mesh.at(-1);
+   let j=1;while(j<mesh.length-1&&mesh[j][1]<y)j++;
+   return between(mesh[j-1],mesh[j],(y-mesh[j-1][1])/(mesh[j][1]-mesh[j-1][1]));
+  };
+  const y0=starts[0][1],y1=starts.at(-1)[1];
+  const stations=[...new Set(starts.concat(vOrder).map(q=>clamp(q[1],y0,y1)))].sort((a,b)=>a-b);
+  const rows=stations.map(y=>{
+   const v=(y-y0)/(y1-y0),from=sampleY(starts,y),rim=sampleY(vOrder,y);
+   const span=max(.034,rim[2]-from[2]),waist=sm(.18,.40,y)*sm(.78,.51,y);
+   const flank=mclSections?.flank?.(s,2.015-.031,v);
+   const dx=flank?clamp((from[0]-flank[0])/max(.016,from[2]-flank[2]),-.7,.7):0;
+   const near=shift(from,dx*span*.32,0,span*.32);
+   // Begin the final rotation before the little duct: longer, more convex
+   // shoulder, then a short inward turn instead of a vertical plate.
+   // Share the rear skin's cross-section direction at the return.
+   // Clamp the parameter against the actual lower opening boundary.
+   let edge=.943;
+   if(y<archLo(.943)-.013){
+    let a=.791,b=.943;
+    for(let i=0;i<15;i++){const mid=(a+b)*.5;if(archLo(mid)-.013<y)a=mid;else b=mid;}
+    edge=(a+b)*.5;
+   }
+   const outer=coat(s*edge,y),inside=coat(s*(edge-.013),y);
+   const dxEnd=inside[0]-outer[0],dzEnd=inside[2]-outer[2];
+   const amount=span*(.28+.04*waist);
+   const outDx=clamp(-dxEnd/max(.004,dzEnd)*amount,-.051,.051);
+   const far=shift(rim,outDx,0,-amount);
+   const at=t=>{const w=1-t;return from.map((p,i)=>w**3*p+3*w*w*t*near[i]+3*w*t*t*far[i]+t**3*rim[i])};
+   const deckT=sm(.769,y1,y);
+   return sep(skinSamples,t=>{
+    const p=at(t),q=rollingDeck(s,1,t),yDrop=(y1-y)*(1-.49*t);
+    if(v>.99999)return q;
+    return between(p,shift(q,0,-yDrop,0),deckT);
+   });
+  });
+  // The two neighboring patches have deliberately different station
+  // densities. Stitch their actual boundary edges to the interior grid;
+  // vertices on one patch must never terminate mid-edge on the next.
+  const join=(fore,aft)=>{
+   let i=0,j=0;
+   const emit=(a,b,c)=>B.panel(paint,s>0?[a,c,b]:[a,b,c]);
+   while(i+1<fore.length||j+1<aft.length){
+    if(j+1===aft.length||(i+1<fore.length&&fore[i+1][1]<=aft[j+1][1])){
+     emit(fore[i],aft[j],fore[i+1]);i++;
+    }else{
+     emit(fore[i],aft[j],aft[j+1]);j++;
+    }
+   }
+  };
+  const core=rows.map(r=>r.slice(1,-1)),last=core[0].length-1;
+  B.rows(paint,s>0?core.slice().reverse():core);
+  join(starts,core.map(r=>r[0]));
+  const lampBorder=vOrder.filter(q=>q[1]<=.774);
+  const higher=rows.map(r=>r.at(-1)).filter((_,i)=>stations[i]>.774);
+  join(core.map(r=>r[last]),lampBorder.concat(higher));
+
   // Skin and duct share the exact rim vertices; independent sampling
   // crosses these short concave borders and can show a white/black tear.
   const lips=line.filter(q=>q>=leafLo-1e-9&&q<=leafHi+1e-9).map(a=>{
@@ -369,9 +396,13 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  // outputs, with seven distinct split fins and a dark mechanical crossbeam.
  const trail=x=>curve([[0,.091],[.44,.092],[.646,.105],[.739,.123],[.815,.146],[.868,.145],[.911,.132]],abs(x));
  const deck=x=>curve([[0,2.348],[.23,2.347],[.47,2.334],[.658,2.285],[.765,2.237],[.845,2.175],[.903,2.097]],abs(x));
- const skid=(x,dy=0,dz=0)=>[x-Math.sign(x)*.118*sm(.62,.908,abs(x))*sm(.078,.406,-dz),trail(x)+dy,deck(x)+dz];
+ const skid=(x,dy=0,dz=0)=>{
+  const w=sm(.743,.895,abs(x)),a=abs(x),heel=sm(.014,.081,-dz)*sm(.368,.232,-dz);
+  return [x-Math.sign(x)*(.118*sm(.62,.908,a)*sm(.078,.406,-dz)+.112*w*heel),
+   trail(x)+dy-.030*w*heel,deck(x)+dz];
+ };
  const archSeal=(s,a)=>{
-  const k=sm(.79,.918,a),b=.056*sm(.738,.918,a)+.017*k,x=s*(a-b),lo=trail(x)+.033;
+  const k=sm(.74,.911,a),b=.066*sm(.719,.903,a)+.041*k,x=s*(a-b),lo=trail(x)+.033;
   const y=max(lo+.025,archLo(a)+.027-.063*k);
   return [ext(x,y,-.073-.044*k),ext(x,mix(lo,y,.47),-.101-.024*k),ext(x,lo,deck(x)-zBent(x)-.056-.011*k),skid(x,.029,-.107)];
  };
@@ -381,7 +412,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   const last=cap1.at(-1);
   B.band(carbon,last,last.map(([x,y,z],i)=>[x-s*(.007+.0025*i),y-.0015*i,z-.023-.002*i]));
  }
- const picks=all.filter(x=>abs(x)<.895).concat([-.895,.895]).sort((x,z)=>x-z);
+ const picks=all.filter(x=>abs(x)<.822).concat([-.822,.822]).sort((x,z)=>x-z);
  const tray=picks.map(x=>[
   skid(x,.078-.044*sm(.72,.89,abs(x)),-.426),skid(x,.091-.054*sm(.72,.89,abs(x)),-.275),skid(x,.087-.042*sm(.72,.89,abs(x)),-.154),
   skid(x,.071,-.049),skid(x,.068,-.010),skid(x,.059,.001),
@@ -400,9 +431,9 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  }
  // Return at the tray edge so the metal rim cannot peek behind the body.
  for(const s of S)B.rows(carbon,sep(lite?7:11,u=>{
-   const x=s*mix(.785,.895,u),v=sm(.78,.91,abs(x));
-   return [skid(s*(abs(x)-.002),.038,-.030),skid(s*(abs(x)-.004),.045,-.017),skid(s*(abs(x)-.012),.070+.016*v,-.063),
-     skid(s*(abs(x)-.064-.021*v),.057,-.119)];
+   const x=s*mix(.744,.809,u),v=sm(.78,.91,abs(x));
+   return [skid(s*(abs(x)-.002),.038,-.030),skid(s*(abs(x)-.004),.045,-.017),skid(s*(abs(x)-.019),.052+.012*v,-.063),
+     skid(s*(abs(x)-.067-.025*v),.047,-.119)];
  }));
  if(!lite)B.pipe(carbon,tray.map(row=>row[5]),.0018,5);
  for(const x0 of [-.733,-.49,-.29,-.092,.092,.29,.49,.733]){
