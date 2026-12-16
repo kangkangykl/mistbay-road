@@ -4,19 +4,19 @@
  */
 (function(G){
 'use strict';
-const N0=[[0,.485],[.20,.487],[.34,.502],[.46,.523],[.54,.574],[.625,.634],[.715,.692],[.804,.732],[.883,.744],[.951,.724],[1,.670]];
-const Z0=[[0,-2.333],[.202,-2.332],[.397,-2.323],[.56,-2.294],[.695,-2.254],[.802,-2.202],[.892,-2.139],[.948,-2.073],[1,-1.980]];
-const B0=[[0,.351],[.21,.351],[.322,.36],[.413,.393],[.534,.401],[.669,.375],[.777,.329],[.89,.270],[.979,.214],[1,.203]];
+const N0=[[0,.535],[.20,.533],[.34,.537],[.46,.551],[.54,.582],[.625,.626],[.715,.686],[.804,.731],[.883,.749],[.951,.737],[1,.676]];
+const Z0=[[0,-2.358],[.202,-2.350],[.397,-2.330],[.56,-2.294],[.695,-2.248],[.802,-2.196],[.892,-2.137],[.948,-2.077],[1,-1.983]];
+const B0=[[0,.353],[.21,.354],[.322,.365],[.413,.390],[.534,.401],[.669,.387],[.777,.348],[.89,.284],[.979,.226],[1,.211]];
 // Face coordinates normalized to the outer front shoulder. The two curves
 // meet at the medial tip and close asymptotically at the tall lateral tip.
-const L0=.471,L1=.963,X=.927,Z=-1.82;
-const LT=[[0,.475],[.065,.512],[.18,.565],[.35,.62],[.56,.664],[.744,.680],[.894,.682],[.953,.670],[.987,.647],[1,.613]];
-const LB=[[0,.475],[.057,.444],[.144,.430],[.281,.426],[.45,.434],[.64,.454],[.794,.484],[.891,.524],[.952,.559],[.986,.587],[1,.613]];
+const L0=.500,L1=.965,X=.927,Z=-1.82;
+const LT=[[0,.463],[.065,.486],[.18,.540],[.35,.606],[.56,.652],[.744,.681],[.894,.693],[.953,.681],[.987,.663],[1,.632]];
+const LB=[[0,.463],[.057,.443],[.144,.424],[.281,.414],[.45,.420],[.64,.438],[.794,.471],[.891,.507],[.952,.551],[.986,.593],[1,.632]];
 const PL0=.318,PL1=.979;
-const PL=[[0,.350],[.043,.291],[.14,.207],[.271,.151],[.438,.133],[.637,.134],[.791,.147],[.911,.174],[.966,.194],[1,.214]];
+const PL=[[0,.356],[.043,.301],[.14,.223],[.271,.160],[.438,.137],[.637,.137],[.791,.156],[.911,.183],[.966,.213],[1,.226]];
 
 function stockTop(s,u){
-  return [s*.955*u,.601+.182*u*u*(3-2*u)+.016*Math.sin(u*Math.PI)**2,Z];
+  return [s*.955*u,.651-.007*u*u+.139*(((x)=>x*x*(3-2*x))(Math.min(1,Math.max(0,(u-.44)/.56))))+.006*Math.sin(u*Math.PI)**2,Z];
 }
 function stockSide(s,v){
   return [s*(.955+.049*Math.sin(Math.PI*v)-.028*(1-v)**2),.145+.638*v,Z];
@@ -34,13 +34,16 @@ G.WBMclFront=function(ctx){
   const yTop=u=>curve(N0,u),zTop=u=>curve(Z0,u),yLo=u=>curve(B0,u);
   const yCut=(a,u)=>curve(a,(u-L0)/(L1-L0));
   const lowerPort=u=>curve(PL,(u-PL0)/(PL1-PL0));
+  const rollHeight=u=>Math.min(.031+.020*(1-u),u>L0&&u<L1?Math.max(.019,yTop(u)-yCut(LT,u)-.009):.080);
+  const yJoin=u=>yTop(u)-rollHeight(u);
   const face=(s,u,y,delta=0)=>{
     const r=clamp((yTop(u)-y)/.42),
-      z=zTop(u)+.059*r*r-.023*sin(r*pi)+.038*sm(.846,1,u)*sm(.49,.205,y);
+      center=.023*sm(.58,.14,u)*Math.exp(-(((y-.429)/.091)**2)),
+      z=zTop(u)+.034*r*r-.013*sin(r*pi)+.039*sm(.846,1,u)*sm(.49,.211,y)-center;
     return [s*X*u,y,z+delta];
   };
   const noClip=p=>[p[0],H(.075,p[1]),p[2]];
-  const carbon=lite?trim:finish(0x090b0d,.12,.428,{envMapIntensity:.26});
+  const carbon=lite?trim:finish(0x0d1117,.040,.434,{envMapIntensity:.135});
   if(!lite){
     carbon.name='LT spread-tow carbon';
     carbon.onBeforeCompile=sh=>{
@@ -51,8 +54,9 @@ G.WBMclFront=function(ctx){
         float rowCF=mod(floor(pCF.x+pCF.y)+floor((pCF.x-pCF.y)*.5),2.);
         float thinCF=(smoothstep(.28,.48,abs(qCF.x-.5))+smoothstep(.29,.48,abs(qCF.y-.5)))*.17;
         float visCF=1.-smoothstep(.4,1.2,max(length(dFdx(pCF)),length(dFdy(pCF))));
-        diffuseColor.rgb*=mix(1.,mix(.71,1.26,rowCF)-thinCF,visCF);
-      `);
+        diffuseColor.rgb*=mix(1.,mix(.84,1.15,rowCF)-thinCF*.75,visCF);
+      `).replace('#include <output_fragment>',
+      'outgoingLight=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+totalSpecular*.57;\n#include <output_fragment>');
     };
   }
   const lacquer=lite?optic:finish(0x07090b,.17,.19,{envMapIntensity:.35});
@@ -83,9 +87,17 @@ G.WBMclFront=function(ctx){
     const a=face(s,u,yTop(u)),e=topBound(s,u);
     const q=lerp3(a,e,t);
     // Soft single crown with a raised pressed fender behind each light.
-    q[1]+=.026*(1-.48*u)*sin(pi*t)**1.24;
+    q[1]+=.018*(1-.48*u)*sin(pi*t)**1.24+.010*sm(.60,0,u)*sin(pi*t)**1.44;
     q[1]+=.014*sin(pi*t)**1.8*sm(.52,.859,u)*sm(1,.879,u);
     return q;
+  };
+  // Tangent-controlled blending: a compact trim-free nose radius.
+  const bow=(s,u,t)=>{
+    const y=yJoin(u),a=face(s,u,y),a1=face(s,u,y+.0005),d=hood(s,u,0),d1=hood(s,u,.004);
+    const h=d[1]-a[1],m=Math.min(.034,h*.118*(d1[2]-d[2])/Math.max(.00015,d1[1]-d[1]));
+    const b=offset(a,0,h*.47,(a1[2]-a[2])*h*.47/.0005),c=offset(d,0,-h*.118,-m);
+    // No forward overshoot curve: a consistent radius across the width.
+    const q=1-t;return a.map((k,i)=>q*q*q*k+3*q*q*t*b[i]+3*q*t*t*c[i]+t*t*t*d[i])
   };
   const band=(m,s,xx,fy,gy,d=0,rows=N(3,4))=>
     B.rows(m,xx.map(u=>lin(fy(u),gy(u),rows).map(y=>face(s,u,y,d))));
@@ -93,8 +105,8 @@ G.WBMclFront=function(ctx){
   // independent of the upper skin but closes against it at the sides.
   const shoe=(s,u,f=0)=>{
     const outer=sm(.62,1,u),x=X*u*(1.027+.014*outer),
-      y=.100+.038*outer+.049*sm(.933,1,u),z=zTop(u)-.066+.024*outer;
-    return noClip([s*x-s*.038*f*sm(.801,1,u),y+.007*sin(pi*f)-.022*f,z+lerp(.24,.142,sm(.838,1,u))*f]);
+      y=.102+.028*outer+.032*sm(.933,1,u),z=zTop(u)-.048+.016*outer;
+    return noClip([s*x-s*.038*f*sm(.801,1,u),y+.007*sin(pi*f)-.022*f,z+lerp(.242,.174,sm(.818,1,u))*f]);
   };
   // Build an adhesive, finite-width ribbon. The shape of the light is
   // produced by its lens trace, never by a cluster of disconnected spheres.
@@ -104,25 +116,25 @@ G.WBMclFront=function(ctx){
   function lamp(s){
     const top=u=>yCut(LT,u),btm=u=>yCut(LB,u),p=(u,v,d=0)=>face(s,u,lerp(btm(u),top(u),v),d);
     const rim=[...head.map(u=>[u,top(u)]),...head.slice(1,-1).reverse().map(u=>[u,btm(u)]),[L0,top(L0)]];
-    const ring=(r,d)=>rim.map(([u,y])=>face(s,lerp(.732,u,r),lerp(.557,y,r),d));
+    const ring=(r,d)=>rim.map(([u,y])=>face(s,lerp(.756,u,r),lerp(.544,y,r),d));
     // Real opening with matching sampled arcs and a fully closed return,
     // including the tiny inner point and the outer lens shoulder.
-    B.rows(paint,[ring(1,0),ring(.995,.004),ring(.977,.012)]);
-    B.rows(lacquer,[ring(.977,.012),ring(.958,.025),ring(.926,.055),ring(.887,.084)]);
+    B.rows(paint,[ring(1,0),ring(.994,.003),ring(.980,.010)]);
+    B.rows(lacquer,[ring(.980,.010),ring(.958,.028),ring(.929,.056),ring(.887,.084)]);
     B.rows(carbon,[ring(.887,.084),ring(.845,.113),ring(.81,.143)]);
     B.rows(grille,[ring(.81,.143),ring(.42,.153),ring(.003,.163)]);
     // The lower air inlet catches light along its scoop, not at its dark rear.
     B.rows(carbon,lin(.516,.942,N(14,36)).map(u=>[p(u,.096,.059),p(u,.172,.093),p(u,.285,.131),p(u,.357,.153)]));
-    const bladeU=lin(.533,.930,N(22,44));
+    const bladeU=lin(.549,.936,N(20,38));
     const bladeY=u=>{
-      const t=(u-.533)/.397;return lerp(btm(u),top(u),.453+.088*sm(0,1,t))+.003*cos(pi*t);
+      const t=(u-.549)/.387;return lerp(btm(u),top(u),.410+.157*sm(0,1,t))+.004*cos(pi*t);
     };
-    const w=t=>.011*sm(0,.054,t)*sm(1,.91,t);
+    const w=t=>.0097*sm(0,.082,t)*sm(1,.93,t);
     ribbon(lacquer,s,bladeU,bladeY,t=>.029*sm(0,.041,t)*sm(1,.947,t),.029,3);
     ribbon(polished,s,bladeU,bladeY,t=>.016*sm(0,.05,t)*sm(1,.953,t),.020,3);
     ribbon(drl,s,bladeU,u=>bladeY(u)-.0035,w,.015,3);
     if(!lite){
-      const a=.806,b=.936;
+      const a=.811,b=.938;
       const rail=lin(a,b,26),f=u=>lerp(btm(u),top(u),.825);
       ribbon(lacquer,s,lin(.713,.948,32),u=>lerp(btm(u),top(u),.813),t=>.046*sin(pi*t)**.55,.043,3);
       ribbon(polished,s,rail,f,t=>.026*sin(pi*t)**.61,.039,4);
@@ -150,7 +162,7 @@ G.WBMclFront=function(ctx){
       '5':['11111','10000','10000','11110','00001','00001','11110'],
       'L':['10000','10000','10000','10000','10000','10000','11111'],
       'T':['11111','00100','00100','00100','00100','00100','00100']};
-    const z=-2.355,y=.376,dx=.225,dy=.058;
+    const z=-2.398,y=.371,dx=.205,dy=.051;
     const roundRect=(m,z0,off=0)=>{
       const p=[];
       for(let k=0;k<4;k++){
@@ -181,13 +193,13 @@ G.WBMclFront=function(ctx){
     for(const s of both){
       B.orb(satin,s*(dx-.034),y+.044,z-.0025,.003,.003,.0017,8);
     }
-    const p0=[-.035,.517,-2.310],p1=[.035,.517,-2.309],p2=[.05,.515,-2.314],p3=[-.039,.511,-2.326];
+    const p0=[-.035,.558,-2.329],p1=[.035,.558,-2.328],p2=[.049,.556,-2.334],p3=[-.041,.550,-2.346];
     B.panel(enamel,[p0,p1,p2,p3]); B.panel(polished,[offset(p0,.013,.002,-.001),offset(p1,-.004,.001,-.001),offset(p2,-.01,.001,-.001),offset(p3,.016,.001,-.001)]);
   }
   function sideSkin(s,t,v){
     const a=face(s,1,lerp(yLo(1),yTop(1),v)),b=sideBound(s,v),p=lerp3(a,b,t);
     p[0]+=s*.026*sin(pi*t)*sin(pi*v)**1.25;
-    p[1]+=.01352*sin(pi*t)**1.24*sm(.43,1,v);return p;
+    p[1]+=.00936*sin(pi*t)**1.24*sm(.43,1,v);return p;
   }
   function lowerFace(s){
     const interior=(u,v,d=0)=>face(s,u,lerp(lowerPort(u),yLo(u),v),d);
@@ -203,8 +215,8 @@ G.WBMclFront=function(ctx){
     // a curved blade within each outer opening separates noise/air paths.
     const centre=lin(0,PL0,N(9,21));
     B.rows(carbon,centre.map(u=>{
-      const v=u/PL0,a=face(s,u,yLo(u),.044),b=face(s,u,.291+.012*v*v,.065),
-        c=face(s,u,.14+.04*v,.15);
+      const v=u/PL0,a=face(s,u,yLo(u),.056),b=face(s,u,.296+.018*v*v,.074),
+        c=face(s,u,.142+.029*v,.176);
       return [a,b,c,noClip(shoe(s,u,.66))];
     }));
     const centreCore=lin(.003,.46,N(6,18));
@@ -214,13 +226,13 @@ G.WBMclFront=function(ctx){
     // chunky enough to read against the tunnel at a driving distance.
     const ribs=lin(0,1,N(8,20));
     B.rows(carbon,ribs.map(t=>{
-      const u=lerp(.326,.618,t),y=.151+.205*(1-t)**1.64,
-        a=face(s,u,y,.026-.028*t),b=face(s,u+.066-.039*t,y+.012,.154-.038*t),
-        c=face(s,u+.125-.045*t,y-.003,.226-.038*t);
+      const u=lerp(.324,.614,t),y=.149+.205*(1-t)**1.72,
+        a=face(s,u,y,.028-.019*t),b=face(s,u+.079-.049*t,y+.014,.141-.038*t),
+        c=face(s,u+.146-.058*t,y-.005,.223-.044*t);
       return [offset(a,0,-.007,0),a,offset(lerp3(a,b,.38),0,.012,0),b,c,offset(c,0,-.017,.006),offset(a,0,-.015,0)];
     }));
     if(!lite){
-      B.pipe(lacquer,ribs.map(t=>face(s,lerp(.327,.621,t),.151+.205*(1-t)**1.64,.025-.028*t)),.0026,5);
+      B.pipe(lacquer,ribs.map(t=>face(s,lerp(.324,.614,t),.149+.205*(1-t)**1.72,.027-.019*t)),.0026,5);
     }
     const gate=union(lin(0,1,N(13,32)),[.838,.933,1]);
     B.rows(carbon,gate.map(u=>series(N(4,8),t=>shoe(s,u,t))));
@@ -247,10 +259,10 @@ G.WBMclFront=function(ctx){
       series(N(6,10),t=>offset(shoe(s,t,1),0,-.008,0))]);
   }
   function side(s){
-    const v1=.83,t0=.107,t1=.987;
+    const v1=.84,t0=.107,t1=.987;
     const xa=(t,v)=>sideSkin(s,t,v);
-    const top=t=>v1-.222*sm(t0,.76,t)-.426*sm(.68,t1,t);
-    const low=t=>v1-.758*sm(t0,.61,t)+.110*sm(.87,t1,t);
+    const top=t=>v1-.236*sm(t0,.77,t)-.438*sm(.68,t1,t);
+    const low=t=>v1-.746*sm(t0,.61,t)+.075*sm(.87,t1,t);
     const yCutT=t=>t<t0||t>t1?lerp(.88,.19,sm(t0,t1,t)):top(t);
     const yCutL=t=>t<t0||t>t1?lerp(.88,.19,sm(t0,t1,t)):low(t);
     const capU=union(zKnots.filter(t=>t>=t0 && t<=t1),lin(t0,t1,N(10,25)),[t0,t1,.8,.89]);
@@ -280,7 +292,13 @@ G.WBMclFront=function(ctx){
     }
   }
   for(const s of both){
-    B.rows(paint,faceKnots.map(u=>zKnots.map(t=>hood(s,u,t))));
+    // Skin round above the swept light pots is one indexed patch with the
+    // bonnet. Vertices along the true nose roll share normals on both sides.
+    const roundU=lite?[0,.29,.58,.84]:[0,.16,.32,.49,.64,.78,.89,.962];
+    B.rows(paint,faceKnots.map(u=>[
+      ...roundU.map(v=>bow(s,u,v)),
+      ...zKnots.map(t=>hood(s,u,t))
+    ]));
     const before=faceKnots.filter(u=>u<=L0), after=faceKnots.filter(u=>u>=L1);
     // Concealed overlap beneath the split top/flank edge. Both exposed
     // surfaces already share the same hard edge; this also seals their
@@ -294,19 +312,19 @@ G.WBMclFront=function(ctx){
       sideKnots.map(v=>offset(sideBound(s,v),-.0018*s,0,.012))]);
     const outside=(xx,inner,level,approach)=>{
       B.rows(paint,xx.map(u=>{
-        const a=yLo(u),b=yTop(u),m=lerp(level,(a+b)*.5,approach(u,inner));
+        const a=yLo(u),b=yJoin(u),m=lerp(level,(a+b)*.5,approach(u,inner));
         return faceSideV.map(v=>face(s,u,v<.5?lerp(a,m,v*2):lerp(m,b,v*2-1)));
       }));
     };
     outside(before,L0,yCut(LT,L0),(u,k)=>sm(k,.29,u));
     outside(after,L1,yCut(LT,L1),(u,k)=>sm(k,1,u));
-    band(paint,s,head,u=>yCut(LT,u),yTop,0,eyeRows);
+    band(paint,s,head,u=>yCut(LT,u),yJoin,0,eyeRows);
     band(paint,s,head,yLo,u=>yCut(LB,u),0,eyeRows);
     lamp(s);lowerFace(s);side(s);
     // Arch seam rises toward the glass and stays subtle on white paint.
     if(!lite){
       const line=lin(.37,.902,39).map(u=>offset(hood(s,u,.071+.268*((u-.37)/.532)**1.54),0,.0021,0));
-      B.pipe(satin,line,t=>.00062+.00049*sin(pi*t),4);
+      B.pipe(satin,line,t=>.00065+.00033*sin(pi*t),4);
     }
   }
   nosePlate();

@@ -1090,6 +1090,7 @@ function create({color,lite=false,model='r6'}={}){
   function setColor(hex){paint.color.set(hex)}
   update();
   const hood=spec?.hoodAnchor||{x:0,y:ev?1.078:rs?.89:.962,z:ev?-1.24:rs?-.99:-.98};
+  G.WBSupercarFinish?.apply({root,model,lite,T});
   return {root,cockpit:{x:cockpit.x*sx,y:cockpit.y*sy,z:cockpit.z*sz},hood,update,setColor,driverRig};
 }
 // Driver-only geometry lives inside the opaque fastback. Dynamic LCD is updated only

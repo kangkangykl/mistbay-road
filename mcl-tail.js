@@ -1,4 +1,5 @@
-/* MISTBAY • 765 aerodynamic rear section. Original parameterized geometry.
+/* MISTBAY • 765 aerodynamic rear section, reference silhouette revision.
+ * Adjacent dark titanium tubes, bent rocker, recessed wheel evacuation and diffuser.
  * Shapes reconstructed from the supplied track references. No external media.
  * Local axes: z aft, y up. Only called by the MCL coach from the 2.015 deck seam.
  */
@@ -16,20 +17,25 @@ function curve(knots,x){
 }
 function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,reverseLight,grille,air,finish,mclSections}) {
  const back=lite?grille:new T.MeshBasicMaterial({color:0x040609,side:T.DoubleSide,toneMapped:false});
- const carbon=lite?trim:finish(0x13171b,.38,.35,{envMapIntensity:.40});
- const grid=lite?air:finish(0x252a31,.42,.53,{envMapIntensity:.39});
- const brushed=lite?satin:finish(0x5f666d,.81,.328,{envMapIntensity:.55});
- const hot=lite?air:finish(0x323634,.66,.34,{envMapIntensity:.44});
- const rim=lite?satin:finish(0x828487,.84,.253,{envMapIntensity:.65});
+ const carbon=lite?trim:finish(0x121518,.24,.406,{envMapIntensity:.25});
+ const grid=lite?grille:finish(0x16191b,.13,.698,{envMapIntensity:.071});
+ const brushed=lite?satin:finish(0x545652,.63,.432,{envMapIntensity:.29});
+ const hot=lite?trim:finish(0x292e34,.44,.518,{envMapIntensity:.154});
+ const soot=lite?grille:finish(0x121414,.16,.68,{envMapIntensity:.065});
+ const rim=lite?air:finish(0x394149,.48,.509,{envMapIntensity:.131});
  const reflector=lite?ruby:finish(0x4f090b,.28,.24,{emissive:0x2b0205,envMapIntensity:.4});
  if(!lite){
   back.name='765 • cavity return';
-  carbon.name='765 • twill';
-  grid.name='765 • shaped mesh';
+  carbon.name='765 • rear satin twill';
+  grid.name='765 • charcoal mesh';
   brushed.name='765 • titanium';
-  hot.name='765 • heat stained 304';
-  rim.name='765 • machined edges';
+  hot.name='765 • heat film';
+  soot.name='765 • dark bores';
+  rim.name='765 • micro bevel titanium';
   reflector.name='765 • passive reflectors';
+  grid.customProgramCacheKey=()=> 'mcl-rear-grille-soft';
+  grid.onBeforeCompile=sh=>sh.fragmentShader=sh.fragmentShader.replace('#include <output_fragment>',
+    'outgoingLight *= .43;\n#include <output_fragment>');
   carbon.customProgramCacheKey=()=> 'mcl-tail-twill';
   carbon.onBeforeCompile=sh=>{
    sh.vertexShader='varying vec3 mclTailP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmclTailP=position;');
@@ -39,17 +45,17 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     'float wa=sin(uv.x*3.1415926),wb=sin(uv.y*3.1415926);',
     'float filterX=1.-smoothstep(.27,.92,length(fwidth(uv)));',
     'float mclFib=(wa*wb+.38*abs(wa))*filterX;',
-    'outgoingLight*=.474+mclFib*.090;',
+    'outgoingLight*=.53+mclFib*.097;',
     '#include <output_fragment>'].join('\n'));
   };
   hot.customProgramCacheKey=()=> 'mcl-color-temper';
   hot.onBeforeCompile=sh=>{
    sh.vertexShader='varying vec3 mclHot;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmclHot=position;');
    sh.fragmentShader='varying vec3 mclHot;\n'+sh.fragmentShader.replace('#include <output_fragment>',[
-    'float h=smoothstep(2.228,2.286,mclHot.z);',
+    'float h=smoothstep(2.108,2.186,mclHot.z);',
     'float w=sin((mclHot.z+sin(mclHot.x*320.)*.001)*545.);',
-    'vec3 temper=mix(vec3(.48,.67,.91),vec3(.81,.76,.66),h);',
-    'outgoingLight*=mix(vec3(.5),temper,h)*(.738+.08*w*(1.-smoothstep(.0005,.0021,fwidth(mclHot.z))));',
+    'vec3 temper=mix(vec3(.58,.65,.72),vec3(.642,.678,.705),h);',
+    'outgoingLight*=mix(vec3(.44),temper,h)*(.65+.05*w*(1.-smoothstep(.0005,.0021,fwidth(mclHot.z))));',
     '#include <output_fragment>'].join('\n'));
   };
  }
@@ -87,12 +93,19 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 
  }
 
- // Dark main recessed mask, with an actual volume behind the four tubes.
- B.rows(back,all.map(x=>[
-  ext(x,archHi(x)-.024,-.062),ext(x,archHi(x)+.026,-.038),
-  ext(x,mix(archHi(x),topY(x),.49),-.047),ext(x,topY(x)-.012,-.041),
-  ext(x,topY(x)+.004,-.035)
- ]));
+
+ // Back of the mesh is a real recessed volume. Leave the center of the
+ // heating module open to its own long tubes, not capped by the common mesh.
+ const room=.227,maskX=[...new Set(all.concat([-room,room]))].sort((a,b)=>a-b);
+ const cover=(row,lo,hi,d,tuck)=>B.rows(back,row.map(x=>{
+   const y0=lo(x),y1=hi(x),inlet=tuck?-.035*sm(.26,0,Math.abs(x)):0;
+   return [ext(x,y0,d+inlet),ext(x,mix(y0,y1,.4),d+.010+inlet),ext(x,y1,d+inlet)]
+ }));
+ for(const s of S)cover(maskX.filter(x=>s*x>=room),x=>archHi(x)-.026,x=>topY(x)+.007,-.056,false);
+ const mid=maskX.filter(x=>Math.abs(x)<=room);
+ cover(mid,x=>archHi(x)-.026,()=>.711,-.068,true);
+ cover(mid,()=>.822,x=>Math.max(.823,topY(x)+.005),-.058,true);
+ cover(mid,()=>.705,()=>.836,-.167,false);
  const grilleFloor=x=>archHi(x)+.015,grilleCeil=x=>curve([[0,.802],[.235,.796],[.342,.754],[.49,.769],[.64,.786],[.759,.814],[.836,.802],[.895,.779],[.922,.752]],abs(x));
  const meshAt=(x,y,d)=>ext(x,y,-.014+d);
  B.rows(carbon,all.map(x=>[
@@ -102,8 +115,23 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  const clip=(x,y,top,bottom,w)=>abs(x)<w&&y>=bottom(x)&&y<=top(x);
  function punched(top,bottom,width,spanX,spanY,coord,skip=null) {
   if(lite){
-   const chain=sep(16,u=>{const a=(u*2-1)*width,yt=max(top(a),bottom(a));return [coord(a,bottom(a),-.006),coord(a,yt+.002,-.006)];});
-   B.rows(grille,chain);return;
+   // The inexpensive panel must leave the same center void as the detailed
+   // mesh. Without these caps it quietly filled the low-LOD exhaust bores.
+   const samples=[...new Set(sep(16,u=>(u*2-1)*width).concat(
+      [-.272,-.270,-.228,-.226,.226,.228,.270,.272].filter(x=>Math.abs(x)<width)))].sort((a,b)=>a-b);
+   for(let j=1;j<samples.length;j++){
+     const a=samples[j-1],b=samples[j],m=(a+b)*.5;
+     if(skip?.(m,bottom(m)))continue;
+     const edge=x=>{
+      const y0=bottom(x),yt=max(top(x),y0);
+      if(!skip?.(x,yt))return [coord(x,y0,-.006),coord(x,yt+.002,-.006)];
+      let lo=y0,hi=yt;
+      for(let k=0;k<12;k++){const y=(lo+hi)*.5;if(skip(x,y))hi=y;else lo=y}
+      return [coord(x,y0,-.006),coord(x,max(y0+.0003,lo),-.006)];
+     };
+     B.rows(grille,[edge(a),edge(b)]);
+   }
+   return;
   }
   // Join every split hex wall into a single batch, bevel edge facing light.
   const fx=spanX*1.5,fy=spanY*sqrt(3),row=coord;
@@ -115,10 +143,10 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     const xx=clamp(X,-width,width),yy=clamp(Y,bottom(xx),max(bottom(xx),top(xx)));
     return row(xx,yy,d);
    });
-   B.rows(grid,[ring(1,-.002),ring(.918,0),ring(.816,-.006)]);
+   B.rows(grid,[ring(.998,-.0013),ring(.947,0),ring(.879,-.006)]);
   }
  }
- punched(grilleCeil,grilleFloor,.916,.0225,.0105,meshAt,(x,y)=>abs(x)<.219&&y>.701);
+ punched(grilleCeil,grilleFloor,.916,.0192,.0088,meshAt,(x,y)=>abs(x)<.227&&y>.701);
  // An upper matte lip closes the grille to the deck; no flat decal.
  B.rows(carbon,all.map(x=>[
   meshAt(x,max(grilleFloor(x),grilleCeil(x)),-.004),
@@ -128,59 +156,78 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 
  // 765 shoulder signature: tiny swept red channel with serried end lamps.
  // Main and stop strips share the renderer's actual tail/hi materials.
- const lampK=[[.282,.766],[.349,.77],[.41,.773],[.47,.777],[.523,.787],[.60,.801],[.678,.81],[.748,.815],[.819,.805],[.876,.786],[.922,.765]];
+ const lampK=[[.235,.765],[.295,.760],[.365,.757],[.435,.764],[.505,.777],[.583,.793],[.661,.806],[.736,.811],[.803,.806],[.865,.789],[.916,.767]];
  for(const s of S){
   const lamps=sep(lite?15:36,u=>{
-   const x=mix(.28,.912,u),y=curve(lampK,x),w=.0019+.0067*sin(Math.PI*u)**.5;
-   return {x:s*x,y,w,z:.010+.006*sin(Math.PI*u)};
+   const x=mix(.246,.914,u),y=curve(lampK,x),w=.00135+.00365*sin(Math.PI*u)**.41;
+   return {x:s*x,y,w,z:.006+.003*sin(Math.PI*u)};
   });
   B.rows(carbon,lamps.map(({x,y,w,z})=>[
-   ext(x,y-w-.009,z-.013),ext(x,y-w-.008,z+.004),ext(x,y-w-.003,z+.009),ext(x,y-w,z+.008),
-   ext(x,y+w,z+.008),ext(x,y+w+.004,z+.007),ext(x,y+w+.007,z-.001),ext(x,y+w+.009,z-.013)
+   ext(x,y-w-.006,z-.013),ext(x,y-w-.005,z+.003),ext(x,y-w-.002,z+.007),ext(x,y-w,z+.007),
+   ext(x,y+w,z+.007),ext(x,y+w+.003,z+.006),ext(x,y+w+.005,z-.002),ext(x,y+w+.006,z-.013)
   ]));
   B.rows(ruby,lamps.map(({x,y,w,z})=>[ext(x,y-w,z+.009),ext(x,y+w,z+.009)]));
-  B.rows(tail,lamps.map(({x,y,w,z})=>[ext(x,y+w*.557,z+.010),ext(x,y+w*.9,z+.010)]));
-  B.rows(hi,lamps.map(({x,y,w,z})=>[ext(x,y-w*.442,z+.011),ext(x,y+w*.43,z+.011)]));
+  B.rows(tail,lamps.map(({x,y,w,z})=>[ext(x,y+w*.4,z+.010),ext(x,y+w*.86,z+.010)]));
+  B.rows(hi,lamps.map(({x,y,w,z})=>[ext(x,y-w*.56,z+.011),ext(x,y+w*.23,z+.011)]));
   const shaft=lite?null:lamps.filter((a,i)=>i%4===0&&i>4&&i<43);
   if(shaft)for(const {x,y,w,z} of shaft){
    const d=.006+.003*abs(x);
    B.panel(reflector,[ext(x-d,y-w*.925,z+.011),ext(x+d,y-w*.925,z+.011),ext(x+d,y-w*.62,z+.011),ext(x-d,y-w*.62,z+.011)]);
   }
  }
- // Oval outlet pod and four true coaxial bores. All rear facing geometry
- // is recessed in a housing; the silver rings are not mapped on flat face.
- const cy=.768,cZ=2.306;
- // Shape is a pair of semicircles and two straight rails. Duplicate enough
- // samples at the joins for a bevel that doesn't bow into the four pipes.
+
+ // Two racing photos show the same high, horizontal row: four round
+ // outlets, one common housing, never stacked. Recessed ceramic-dark
+ // bores run ~11 cm rearward into the car; the front diaphragm itself is
+ // triangulated around four real apertures so it never fills the openings.
+ const cy=.766,cZ=2.298,centreXs=[-.1455,-.0485,.0485,.1455],nB=lite?16:48;
  const capsule=(r,d)=>{
-  const k=r*.067;
-  const ph=lite?8:16;
-  const l=sep(ph,t=>[-.148-k*sin(t*Math.PI),cy+k*cos(t*Math.PI),cZ+d+.07*k*cos(t*Math.PI)]);
-  const rgt=sep(ph,t=>[.148+k*sin(t*Math.PI),cy-k*cos(t*Math.PI),cZ+d-.07*k*cos(t*Math.PI)]);
-  return l.concat(rgt,[l[0]]);
+  const k=r*.065,ph=lite?7:14;
+  const left=sep(ph,t=>[-.151-k*sin(Math.PI*t),cy+k*cos(Math.PI*t),cZ+d+.052*k*cos(Math.PI*t)]);
+  const right=sep(ph,t=>[.151+k*sin(Math.PI*t),cy-k*cos(Math.PI*t),cZ+d-.052*k*cos(Math.PI*t)]);
+  return left.concat(right,[left[0]]);
  };
- B.rows(carbon,[capsule(1.085,-.054),capsule(1.105,-.026),capsule(1.0,.010),capsule(.920,.018)]);
- B.rows(brushed,[capsule(.920,.018),capsule(.887,.019),capsule(.867,.015)]);
- B.rows(back,[capsule(.867,.015),capsule(.795,-.026)]);
- B.panel(back,capsule(.801,-.029).slice(0,-1));
+ const pose=(j,r,d)=>{
+  const x=centreXs[j],bend=.004*sm(.011,-.096,d)*Math.sign(-x);
+  const k=.002*sm(.011,-.109,d);
+  return sep(nB,t=>[x+bend+r*cos(TAU*t),cy-k+r*sin(TAU*t),
+      cZ+d+.055*r*sin(TAU*t)-.010*Math.abs(x)]);
+ };
+ // Smoked shield retreats into the heat grille at the ends. Just the
+ // aperture shoulders and outer wall catch a low grazing reflection.
+ B.rows(carbon,[capsule(1.13,-.057),capsule(1.07,-.025),capsule(1.015,.002),capsule(.975,.008)]);
+ B.rows(hot,[capsule(.975,.008),capsule(.953,.009),capsule(.936,.005),capsule(.907,-.004)]);
+ const shape=capsule(.907,-.004).slice(0,-1),cut=[];
+ for(let j=0;j<4;j++)cut.push(pose(j,.0436,-.004).slice(0,-1));
+ const planar=curve=>curve.map(v=>new T.Vector2(v[0],v[1]));
+ const mesh=shape.concat(cut.flat());
+ for(const f of T.ShapeUtils.triangulateShape(planar(shape),cut.map(planar)))B.panel(carbon,f.map(k=>mesh[k]));
  for(let j=0;j<4;j++){
-  const x=(j-1.5)*.1046,y=cy+.0016*(1-abs(j-1.5));
-  const f=(r,d)=>sep(lite?14:44,t=>[x+r*cos(TAU*t),y+r*sin(TAU*t),cZ+d+.112*r*sin(TAU*t)-.014*abs(x)]);
-  B.rows(hot,[f(.046,-.031),f(.049,-.018),f(.05,.002),f(.0485,.017),f(.047,.021)]);
-  B.rows(rim,[f(.047,.021),f(.0449,.022),f(.0433,.020)]);
-  B.rows(brushed,[f(.0433,.020),f(.0421,.014),f(.0413,.003)]);
-  B.rows(hot,[f(.0413,.003),f(.0406,-.009),f(.0398,-.022)]);
-  B.panel(back,f(.0399,-.024).slice(0,-1));
+  const f=(r,d)=>pose(j,r,d);
+  B.rows(hot,[f(.0441,-.017),f(.0452,-.006),f(.0454,.001),f(.0450,.009)]);
+  B.rows(rim,[f(.0450,.009),f(.0437,.0101),f(.0423,.0094),f(.0414,.0073)]);
+  B.rows(hot,[f(.0414,.0073),f(.0410,.001),f(.0406,-.012),f(.0392,-.032)]);
+  B.rows(soot,[f(.0392,-.032),f(.0379,-.060),f(.0368,-.089),f(.0358,-.104)]);
+  B.panel(back,f(.0358,-.106).slice(0,-1));
+  if(!lite){
+   // Barely raised rolled seam sits far beyond the outer chamfer,
+   // readable only in the exhaust close-up rather than a glowing stripe.
+   B.band(hot,f(.0394,-.0288),f(.0392,-.032));
+  }
  }
- 
+
  // White transverse belt. The pockets at the end are holes in the belt,
  // physically closed by a carbon-lined duct only on the inside.
  const leafLo=.679,leafHi=.922;
- const well=(x,t,down)=>ext(x,t,down+.014*sm(.62,.9,abs(x))*sin(t*Math.PI));
+ const well=(x,t,down)=>{
+  const end=sm(.822,.943,abs(x))*(1-sm(.204,.585,t));
+  return ext(x-Math.sign(x)*.014*end,t,down+.014*sm(.62,.9,abs(x))*sin(t*Math.PI)-.039*end);
+ };
  const hatch=x=>{
-  const a=abs(x),k=clamp((a-leafLo)/(leafHi-leafLo)),w=sin(Math.PI*k)**.80;
-  const c=curve([[.66,.257],[.71,.258],[.77,.274],[.821,.295],[.889,.335],[.921,.363],[.943,.424]],a);
-  return {m:c-.066*w,h:c+.064*w};
+  const a=abs(x),k=clamp((a-leafLo)/(leafHi-leafLo)),w=sin(Math.PI*k)**1.29;
+  const floor=archLo(x)+.027,roof=archHi(x)-.033;
+  const c=clamp(curve([[.66,.291],[.71,.283],[.77,.285],[.821,.301],[.889,.340],[.921,.395],[.943,.453]],a),floor+.015,roof-.015);
+  return {m:c-min(.053*w,(c-floor)*.89),h:c+min(.056*w,(roof-c)*.89)};
  };
  const pressed=(x,y)=>{
   const a=abs(x),lo=archLo(x),hi=archHi(x);
@@ -222,7 +269,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     rim=between(rim,target,f);
    }
    return [shift(from,-s*.001,-.0005,-.005),from,shift(between(from,rim,.36),s*.005,0,0),
-      shift(between(from,rim,.705),s*.008*sm(.132,.27,y),0,-.005),
+      shift(between(from,rim,.705),s*.005*sm(.25,.54,y),0,-.004),
       shift(rim,s*.001,0,.002),shift(rim,-s*.007,-.004,-.012)];
   });
   B.rows(paint,sideStrip.map(r=>r.slice(0,5)));
@@ -242,25 +289,32 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     coat(x,lo-.003),coat(x,lo-.013,-.012)]);
   }
   B.rows(paint,upper);B.rows(paint,lower);
-  const lips=sep(lite?11:31,t=>{
-   const a=mix(leafLo+.001,leafHi-.001,t),x=s*a,{m,h}=hatch(x);
-   const l=archLo(x)+.010,u=archHi(x)-.014;
-   return [x,clamp(m,l,u),clamp(h,l,u)];
+  // Skin and duct share the exact rim vertices; independent sampling
+  // crosses these short concave borders and can show a white/black tear.
+  const lips=line.filter(q=>q>=leafLo-1e-9&&q<=leafHi+1e-9).map(a=>{
+   const x=s*a,{m,h}=hatch(x),l=archLo(x)+.010,u=archHi(x)-.014;
+   return [x,clamp(m,l,u),clamp(h,l,u),sm(leafLo,leafLo+.020,a)*sm(leafHi,leafHi-.018,a)];
   });
-  const open=lips.map(([x,l,h])=>[
-   coat(x,h,-.004),coat(x,h-.004,-.014),
-   coat(x,h-.012,-.029),coat(x,mix(h,l,.44),-.086),
-   coat(x,mix(l,h,.24),-.092),coat(x,l+.006,-.030),
-   coat(x,l+.003,-.013),coat(x,l,-.004)
-  ]);
+  const open=lips.map(([x,l,h,w])=>{
+   const t=h-l,d=sm(.0,.035,t);
+   return [
+    coat(x,h,-.004*w),coat(x,h-t*.038,-.004*w-.013*d),
+    coat(x,h-t*.162,-.028*d),coat(x,mix(h,l,.44),-.061*d),
+    coat(x,mix(l,h,.24),-.072*d),coat(x,l+t*.110,-.032*d),
+    coat(x,l+t*.036,-.004*w-.010*d),coat(x,l,-.004*w)
+   ];
+  });
   B.rows(carbon,open);
   B.rows(back,open.map(row=>row.slice(3,5)));
-  B.panel(carbon,open[0]);B.panel(carbon,open.at(-1));
   B.rows(carbon,line.map(x=>[
-   coat(s*x,archLo(x)-.012,-.012),ext(s*(x-.051*sm(.751,.943,x)),max(.129,archLo(x)-.044),-.102),ext(s*(x-.121*sm(.751,.943,x)),max(.115,archLo(x)-.063),-.166)
+   coat(s*x,archLo(x)-.013,-.012),ext(s*(x-.051*sm(.751,.943,x)),max(.129,archLo(x)-.044),-.102),ext(s*(x-.121*sm(.751,.943,x)),max(.115,archLo(x)-.063),-.166)
   ]));
  }
  
+
+ // The wheelhouse returns into the painted quarter. Its small black
+ // outer airfoil is built into the bumper below, not overlaid on the wheel arch.
+
  // Lower mesh moves up onto the knees either side of a central plate.
  const kneeHi=x=>min(archLo(x)-.012,curve([[0,.505],[.23,.503],[.344,.477],[.449,.393],[.56,.313],[.65,.266]],abs(x)));
  const kneeLo=x=>curve([[0,.317],[.23,.313],[.41,.287],[.535,.259],[.644,.188]],abs(x));
@@ -294,64 +348,71 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 
  // Long carbon undertray. Lower side section curves up into the wheel
  // outputs, with seven distinct split fins and a dark mechanical crossbeam.
- const trail=x=>curve([[0,.091],[.49,.091],[.677,.10],[.79,.114],[.85,.132],[.888,.130],[.911,.127]],abs(x));
- const deck=x=>curve([[0,2.328],[.279,2.326],[.501,2.309],[.688,2.267],[.794,2.221],[.873,2.163],[.905,2.088]],abs(x));
+ const trail=x=>curve([[0,.091],[.44,.092],[.646,.105],[.739,.123],[.815,.146],[.868,.145],[.911,.132]],abs(x));
+ const deck=x=>curve([[0,2.348],[.23,2.347],[.47,2.334],[.658,2.285],[.765,2.237],[.845,2.175],[.903,2.097]],abs(x));
  const skid=(x,dy=0,dz=0)=>[x-Math.sign(x)*.118*sm(.62,.908,abs(x))*sm(.078,.406,-dz),trail(x)+dy,deck(x)+dz];
  const archSeal=(s,a)=>{
-  const b=.056*sm(.738,.918,a),x=s*(a-b),lo=trail(x)+.033;
-  const y=max(lo+.041,archLo(a)+.027);
-  return [ext(x,y,-.073),ext(x,mix(lo,y,.47),-.101),ext(x,lo,deck(x)-zBent(x)-.056),skid(x,.029,-.107)];
+  const k=sm(.79,.918,a),b=.056*sm(.738,.918,a)+.017*k,x=s*(a-b),lo=trail(x)+.033;
+  const y=max(lo+.025,archLo(a)+.027-.063*k);
+  return [ext(x,y,-.073-.044*k),ext(x,mix(lo,y,.47),-.101-.024*k),ext(x,lo,deck(x)-zBent(x)-.056-.011*k),skid(x,.029,-.107)];
  };
  for(const s of S){
   const cap1=sep(lite?11:22,u=>archSeal(s,mix(.548,.918,u)));
-  B.rows(carbon,cap1);B.panel(carbon,cap1.at(-1));
+  B.rows(carbon,cap1);
+  const last=cap1.at(-1);
+  B.band(carbon,last,last.map(([x,y,z],i)=>[x-s*(.007+.0025*i),y-.0015*i,z-.023-.002*i]));
  }
  const picks=all.filter(x=>abs(x)<.895).concat([-.895,.895]).sort((x,z)=>x-z);
  const tray=picks.map(x=>[
   skid(x,.078-.044*sm(.72,.89,abs(x)),-.426),skid(x,.091-.054*sm(.72,.89,abs(x)),-.275),skid(x,.087-.042*sm(.72,.89,abs(x)),-.154),
-  skid(x,.057,-.049),skid(x,.047,-.010),skid(x,.045,.001),
-  skid(x,.037,.003),skid(x,.030,-.006),skid(x,.029,-.029),skid(x,.040,-.134),skid(x,.054,-.344)
+  skid(x,.071,-.049),skid(x,.068,-.010),skid(x,.059,.001),
+  skid(x,.047,.003),skid(x,.041,-.006),skid(x,.038,-.029),skid(x,.040,-.134),skid(x,.054,-.344)
  ]);
  B.rows(carbon,tray.map(row=>row.slice(0,7)));
  B.rows(ink,tray.map(row=>row.slice(6)));
- for(const cap2 of [tray[0],tray.at(-1)]){
-   const ring=cap2.slice(1,-1);
-   for(let i=0;i<ring.length-1;i++)B.panel(carbon,[cap2[0],ring[i],ring[i+1],cap2.at(-1)]);
+ // Close top to bottom along corresponding chord positions. A long fan
+ // across the concave section was visible as crossed foil at the rear tyre.
+ for(const f of [tray[0],tray.at(-1)]){
+  const anchors=[f[10],f[10],f[9],f[8],f[7],f[6]];
+  for(let i=1;i<=5;i++){
+   const a=f[i-1],b=f[i],c=anchors[i],d=anchors[i-1];
+   if(d===c)B.panel(carbon,[a,b,c]);else B.panel(carbon,[a,b,c,d]);
+  }
  }
  // Return at the tray edge so the metal rim cannot peek behind the body.
  for(const s of S)B.rows(carbon,sep(lite?7:11,u=>{
    const x=s*mix(.785,.895,u),v=sm(.78,.91,abs(x));
-   return [skid(x,.02,-.022),skid(x,.032,-.009),skid(x,.065+.022*v,-.063),
-     skid(s*(abs(x)-.061-.022*v),.057,-.117)];
+   return [skid(s*(abs(x)-.002),.038,-.030),skid(s*(abs(x)-.004),.045,-.017),skid(s*(abs(x)-.012),.070+.016*v,-.063),
+     skid(s*(abs(x)-.064-.021*v),.057,-.119)];
  }));
  if(!lite)B.pipe(carbon,tray.map(row=>row[5]),.0018,5);
  for(const x0 of [-.733,-.49,-.29,-.092,.092,.29,.49,.733]){
   const a=abs(x0),side=Math.sign(x0),o=sm(.51,.74,a),root=deck(x0)+.012,y0=trail(x0);
   const fin=[
-   [-.305,.128,side*.051],[-.224,.105,side*.040],[-.134,y0*.53,side*.025],[-.056,.035+.065*o,side*.010],
-   [-.026,.027+.055*o,side*.004],[-.009,.039+.049*o,0],[.002,.070+.07*o,-side*.005],[-.011,.112+.07*o,-side*.008],
-   [-.054,.139+.025*o,-side*.015],[-.147,.145+.045*o,-side*.023],[-.239,.143,-side*.014]
+   [-.320,.133,side*.038],[-.250,.094,side*.035],[-.172,.051+.023*o,side*.023],[-.103,.028+.034*o,side*.010],
+   [-.061,.020+.039*o,side*.004],[-.041,.029+.046*o,-side*.003],[-.028,.079+.053*o,-side*.012],[-.014,.124+.053*o,-side*.016],
+   [-.065,.159+.032*o,-side*.022],[-.160,.164+.035*o,-side*.026],[-.251,.157,-side*.019]
   ];
-  const roof=d=>trail(x0)+curve([[-.43,.078-.044*o],[-.275,.091-.054*o],[-.154,.087-.042*o],[-.049,.057],[-.01,.047],[.001,.045]],d+.012)-.002;
+  const roof=d=>trail(x0)+curve([[-.43,.078-.044*o],[-.275,.091-.054*o],[-.154,.087-.042*o],[-.049,.071],[-.01,.068],[.001,.059]],d+.012)-.002;
   const prof=lite?[fin[0],fin[2],fin[4],fin[6],fin[8],fin[10]]:fin;
   const face=(dx,dy,dz)=>prof.map(([d,y,e],i)=>[x0+e+dx*(1+.4*sin(Math.PI*i/(prof.length-1))),min(y+dy,roof(d)),root+d+dz]);
-  const a1=face(-.007,0,0),a2=face(.007,0,0),bevel1=face(-.010,.002,-.007),bevel2=face(.010,.002,-.007);
+  const a1=face(-.007,0,0),a2=face(.007,0,0),bevel1=face(-.009,.003,-.004),bevel2=face(.009,.003,-.004);
   B.panel(carbon,bevel1);B.panel(carbon,bevel2.slice().reverse());
   B.rows(carbon,[bevel1,a1,a2,bevel2].map(b=>b.concat([b[0]])));
  }
  if(!lite){
   const tube=(m,a,b,r,n=6)=>B.pipe(m,[a,b],r,n);
   tube(carbon,[-.591,.187,2.214],[.591,.187,2.214],.026,8);
-  tube(brushed,[-.363,.214,2.202],[.363,.214,2.202],.010,7);
+  tube(soot,[-.363,.214,2.110],[.363,.214,2.110],.009,7);
   for(const s of S){
-   tube(brushed,[s*.418,.262,2.186],[s*.287,.211,2.205],.010,7);
-   tube(air,[s*.555,.184,2.188],[s*.462,.24,2.178],.013,5);
-   for(let i=0;i<12;i++)B.box(grid,s*(.108+.022*i),.222+sin(i*.26)*.005,2.183,.004,.023,.005);
-   tube(ink,[s*.307,.167,2.227],[s*.203,.237,2.214],.017,6);
+   tube(soot,[s*.418,.248,2.101],[s*.287,.212,2.131],.010,7);
+   tube(ink,[s*.555,.196,2.112],[s*.462,.234,2.104],.010,6);
+   for(let i=0;i<12;i++)B.box(grid,s*(.108+.022*i),.222+sin(i*.26)*.005,2.116,.004,.023,.005);
+   tube(ink,[s*.307,.172,2.153],[s*.203,.234,2.135],.014,6);
   }
   const joint=(x,r,z)=>sep(17,t=>[x+r*cos(TAU*t),.196+r*sin(TAU*t),z]);
-  B.rows(hot,[joint(0,.032,2.202),joint(0,.038,2.218),joint(0,.034,2.234)]);
-  B.panel(air,joint(0,.033,2.234).slice(0,-1));
+  B.rows(soot,[joint(0,.027,2.127),joint(0,.035,2.136),joint(0,.030,2.154)]);
+  B.panel(soot,joint(0,.029,2.154).slice(0,-1));
  }
  
  // Blank brand-unaffiliated club plate. Yellow on the rear, letterforms are
@@ -393,7 +454,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    for(let i=0;i<name.length;i++)for(const p of glyph[name[i]]||[]) B.pipe(m,p.map(([u,v])=>transform(start+(spacing+wide)*i+u*wide,high*v)),rad,5);
   };
   mark('RACE 765',-.182,.041,.061,.013,(x,y)=>px(x,y-.031,.0031),ink,.0041);
-  mark('MISTBAY',-.100,.023,.016,.006,(x,y)=>coat(x,.553+y,.0037),brushed,.00146);
+  mark('MISTBAY',-.080,.017,.012,.006,(x,y)=>coat(x,.553+y,.0037),brushed,.00128);
   const rearCam=coat(0,.51,.004);
   B.box(carbon,...rearCam,.069,.017,.010);
   B.orb(optic,0,rearCam[1]-.002,rearCam[2]+.005,.009,.006,.004,9);
@@ -408,3 +469,4 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 }
 G.WBMclTail=MclTail;
 })(window);
+

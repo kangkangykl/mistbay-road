@@ -13,14 +13,14 @@ const points=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i)),
  seq=(a,b,n)=>points(n,u=>mix(a,b,u)),close=r=>r.concat([r[0]]),
  blend=(a,b,t)=>a.map((q,i)=>mix(q,b[i],t)),lift=(p,x=0,y=0,z=0)=>[p[0]+x,p[1]+y,p[2]+z];
 const rules={
- width:[[F,.955],[-1.735,.973],[-1.548,.990],[-1.36,.990],[-1.17,.962],[-.98,.929],[-.77,.906],[-.48,.885],[-.16,.872],[.18,.877],[.45,.890],[.66,.925],[.84,.968],[1.042,.986],[1.21,1.003],[1.4,1.009],[1.603,1.004],[1.778,.981],[1.92,.954],[A,.937]],
- shoulder:[[F,.783],[-1.69,.814],[-1.49,.843],[-1.31,.835],[-1.07,.797],[-.83,.782],[-.52,.785],[-.2,.798],[.148,.816],[.45,.846],[.713,.876],[.961,.907],[1.24,.919],[1.472,.913],[1.688,.894],[1.88,.864],[A,.842]],
- crown:[[F,.601],[-1.66,.649],[-1.48,.706],[-1.277,.75],[-1.09,.798],[-.996,.816]],
+ width:[[F,.955],[-1.735,.972],[-1.548,.992],[-1.36,.997],[-1.17,.970],[-.98,.928],[-.77,.889],[-.48,.865],[-.16,.858],[.18,.869],[.45,.892],[.66,.932],[.84,.968],[1.042,.986],[1.21,1.003],[1.4,1.009],[1.603,1.004],[1.778,.981],[1.92,.954],[A,.937]],
+ shoulder:[[F,.783],[-1.69,.815],[-1.49,.856],[-1.31,.844],[-1.07,.796],[-.83,.780],[-.52,.782],[-.2,.793],[.148,.813],[.45,.842],[.713,.877],[.961,.907],[1.24,.919],[1.472,.913],[1.688,.894],[1.88,.864],[A,.842]],
+ crown:[[F,.651],[-1.66,.688],[-1.48,.727],[-1.277,.761],[-1.09,.801],[-.996,.816]],
  waistX:[[-.996,.734],[-.73,.769],[-.43,.786],[-.12,.794],[.24,.805],[.505,.817],[.732,.807],[.959,.768],[1.139,.687],[1.28,.619],[1.404,.546],[1.483,.513]],
  waistY:[[-.996,.776],[-.72,.795],[-.36,.8],[-.07,.815],[.22,.831],[.49,.85],[.736,.868],[.97,.886],[1.15,.882],[1.29,.863],[1.404,.833],[1.483,.816]],
- roof:[[-.435,1.129],[-.32,1.159],[-.11,1.182],[.09,1.188],[.27,1.183],[.464,1.167],[.644,1.137],[.684,1.126]],
+ roof:[[-.435,1.129],[-.32,1.159],[-.11,1.178],[.09,1.185],[.27,1.178],[.464,1.162],[.644,1.135],[.684,1.126]],
  rear:[[.684,1.126],[.77,1.1],[.906,1.05],[1.059,.996],[1.215,.931],[1.371,.866],[1.483,.823]],
- hoodW:[[-.435,.55],[-.23,.546],[.09,.537],[.37,.534],[.603,.543],[.684,.542]],
+ hoodW:[[-.435,.55],[-.23,.546],[.09,.531],[.37,.521],[.603,.533],[.684,.542]],
  rearW:[[.684,.542],[.94,.524],[1.213,.51],[1.483,.512]],
  sill:[[F,.145],[-1.77,.149],[-1.0,.156],[-.68,.154],[-.36,.135],[.08,.137],[.427,.148],[.79,.174],[1.14,.154],[1.77,.14],[A,.145]]
 };
@@ -43,24 +43,30 @@ const archFloor=z=>{
  if(d<r)return .349+sqrt(max(0,r*r-d*d));
  return mix(.349,baseY(z),sm(r,r+.066,d))
 };
-const frontTop=(s,u)=>[s*.955*u,.601+.182*ease(u)+.016*sin(PI*u)**2,F],
+const frontTop=(s,u)=>[s*.955*u,.651-.007*u*u+.139*sm(.44,1,u)+.006*sin(PI*u)**2,F],
  frontSide=(s,v)=>[s*(.955+.049*sin(PI*v)-.028*(1-v)**2),.145+.638*v,F],
  tailTop=(s,u)=>[s*.937*u,.836+.006*ease(u)+.015*sin(PI*u)**2,A],
- tailSide=(s,v)=>[s*(.937+.032*sin(PI*v)-.087*(1-v)**2),.145+.697*v,A];
+ // Fixed shoulder stays at A. The lower return sweeps forward into the
+ // outer diffuser, rather than presenting a vertical sidewall aft of the wheel.
+ tailSide=(s,v)=>[s*(.937+.032*sin(PI*v)-.103*(1-v)**2),.145+.697*v,A-.040*(1-v)**1.65];
 const tailFace=(s,x,y,d=0)=>[s*x,y,2.307-.292*pow(sat(x/.937),2.55)+d];
 const side=(s,z,v,d=0)=>{
  if(abs(z-F)<1e-11)return lift(frontSide(s,v),s*d);
  if(abs(z-A)<1e-11)return lift(tailSide(s,v),s*d);
  const wy=yb(z),y0=archFloor(z),y=mix(y0,wy,v);
- const center=.68+.19*sm(-.55,.65,z),front=sm(-1.009,-.705,z),aft=sm(.982,.464,z),
-       depression=front*aft*(.108+.024*sm(-.52,.5,z))*bell(y,.335+.198*sm(-.76,.83,z),.139);
- const turned=front*aft*.061*bell(y,.415+.194*sm(-.88,.44,z),.081);
- const crest=(.016+.053*sm(-.985,-1.34,z)+.033*sm(.85,1.22,z))*(sin(PI*v)**.85);
+ // White body tool follows a low swept basin from the front arch and
+ // rounds into the rear haunch above a genuinely inset door mouth.
+ const front=sm(-1.01,-.57,z),aft=sm(.981,.522,z),depth=front*aft,
+  valley=.361+.121*sm(-.59,.73,z)-.052*bell(z,-.414,.414),
+  depression=depth*(.119+.043*sm(-.55,.45,z))*bell(y,valley,.169),
+  turned=depth*.059*bell(y,valley+.107,.072),
+  arch=bell(z,-1.435,.297),rear=bell(z,1.173,.391),
+  crest=(.014+.067*arch+.051*rear)*(sin(PI*v)**.83)+.025*depth*bell(y,valley+.223,.077);
  const lower=(.046+.031*sm(.320,.61,z))*(1-v)**2;
- const prow=sm(-1.69,F,z),rear=sm(1.872,A,z),sw=1-max(prow,rear);
+ const prow=sm(-1.69,F,z),cap=sm(1.872,A,z),sw=1-max(prow,cap);
  const offset=(crest-lower-depression-turned)*sw;
- const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2)+rear*(.032*sin(PI*v)-.087*(1-v)**2);
- return [s*(width(z)+offset+boundaryOffset+d),y,z]
+ const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2) +cap*(.032*sin(PI*v)-.103*(1-v)**2);
+ return [s*(width(z)+offset+boundaryOffset+d),y,z-.040*cap*(1-v)**1.65]
 };
 const screenEnd=(s,u)=>[s*.734*u,.795-.019*u*u,-1.089+.093*u*u];
 function screen(s,t,u){
@@ -83,7 +89,7 @@ const waist=(s,z)=>[s*curve(rules.waistX,z),curve(rules.waistY,z),z];
 const sections={frontTop,frontSide,boundary:frontTop,tailTop,tailSide,tailFace,screen,roof,rear,waist,side,width,yb,archFloor};
 const canopies=new WeakMap(),wingRigs=new WeakMap();
 const patch=(B,m,f,r=24,c=16)=>B.grid(m,c,r,(u,v)=>f(v,u));
-const portKnots=[[.444,.367,.408],[.489,.319,.557],[.539,.282,.673],[.61,.249,.777],[.695,.243,.840],[.775,.263,.859],[.848,.328,.831],[.891,.455,.755],[.909,.581,.627]];
+const portKnots=[[.475,.202,.224],[.522,.205,.323],[.591,.217,.444],[.647,.226,.551],[.719,.249,.668],[.783,.298,.759],[.844,.389,.811],[.886,.508,.801],[.909,.676,.709]];
 const port0=portKnots[0][0],port1=portKnots.at(-1)[0],pb=portKnots.map(([x,y])=>[x,y]),pt=portKnots.map(([x,y,z])=>[x,z]);
 const aperture=(s,z,u,d=0)=>side(s,z,mix(curve(pb,z),curve(pt,z),u),d);
 function trimMaterial(ctx){
@@ -186,28 +192,32 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       // the curved pearl-white side fairing has genuine depth.
       const outline=[...mid.map(z=>[z,0]),...points(6,u=>[port1,u]).slice(1),
         ...mid.slice(0,-1).reverse().map(z=>[z,1]),...points(6,u=>[port0,1-u]).slice(1)];
-      const mx=(port0+port1)/2;
-      const ring=(press,yp,zp)=>outline.map(([z,u])=>aperture(s,mix(z,mx,zp),mix(u,.5,yp),-press));
-      const border=ring(0,0,0),outer=ring(.011,.050,.021),throat=ring(.104,.174,.096);
-      B.band(carbon,border,outer);
+      const mx=.781;
+      const ring=(press,yr,zr)=>outline.map(([z,u])=>aperture(s,mix(z,mx,zr),mix(u,.54,yr),-press*(.50+.50*sm(port0,.777,z))));
+      const border=ring(0,0,0),lead=ring(.013,.046,.033),
+        outer=ring(.040,.115,.094),throat=ring(.128,.209,.156);
+      // Unbroken white leading lip and dark rear throat. From the front the
+      // press line hides most of the duct; its carve remains visible from aft.
+      B.band(paint,border,lead);B.band(paint,lead,outer);
       B.band(ink,outer,throat);
       B.grid(air,n(9,18),3,(u,v)=>{
-        const z=mix(port0+.017,port1-.019,u);
-        const p=aperture(s,z,v,-.149);return lift(p,0,0,.005)
+        const z=mix(port0+.020,port1-.015,u);
+        return lift(aperture(s,z,v,-.155),0,0,.006)
       });
-      B.band(ink,throat,throat.map(q=>lift(q,-s*.058,0,.005)));
+      B.band(ink,throat,throat.map(q=>lift(q,-s*.068,0,.018)));
+      // Two rolled scuppers follow the swept door aperture rather than sitting
+      // as dark rectangles above the outside body profile.
       for(const j of [0,1]){
         const blade=(u,v)=>{
-          const z=mix(.548+j*.112,.67+j*.113,u)+.063*sin(PI*u)+.078*v-.036*sin(PI*v);
-          const lo=curve(pb,z),hi=curve(pt,z),a=mix(.105,.887,u);
-          const q=side(s,z,mix(lo,hi,a),-.029-.087*v);
-          return lift(q,s*.018*sin(PI*v)*sin(PI*u),-.035*v,.0)
+          const z=mix(.553+j*.066,.713+j*.090,u)+.030*sin(PI*u)+.090*v-.032*sin(PI*v);
+          const lo=curve(pb,z),hi=curve(pt,z),a=mix(.118,.895,u);
+          return lift(side(s,z,mix(lo,hi,a),-.043-.095*v),
+            s*.025*sin(PI*v)*sin(PI*u),-.030*v,.000)
         };
-        const ribs=points(n(8,22),t=>[blade(t,0),blade(t,.23),blade(t,.57),blade(t,1)]);
+        const ribs=points(n(8,19),t=>[blade(t,0),blade(t,.20),blade(t,.50),blade(t,.80),blade(t,1)]);
         B.rows(carbon,ribs);
-        const lip=ribs.map(r=>r[0]);
-        B.band(trim,lip,lip.map(q=>lift(q,-s*.009,-.006,0)));
-        if(!lite)B.pipe(satin,lip.map(q=>lift(q,s*.0009,.0005,0)),.0014,4);
+        const lip=ribs.map(r=>r[0]);B.band(trim,lip,lip.map(q=>lift(q,-s*.010,-.005,0)));
+        if(!lite)B.pipe(satin,lip.map(q=>lift(q,s*.0004,.0004,0)),.00125,4);
       }
       // Wheelarch return flanges and recessed tubs, independent of wheel spin.
       for(const a of [-1.35,1.35]){
@@ -219,8 +229,15 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
         B.band(trim,lip.map(([x,y,z])=>[x-s*.008,y-.006,z]),well);
         // Opaque wheel house continues inward to a closed back panel. At
         // full steering lock (±.66 rad), |x| of the tyre stays ≥ .508 m.
-        const under=well.map(([x,y,z])=>[s*.465,y+.014,z]);
-        B.band(wheelhouse,well,under);
+        // The front liner still seals the full contour, but steps down
+        // inside the wheel crown to clear the flatter bonnet and the real
+        // small intakes. Its outboard crown and the rear liner are unchanged.
+        const under=well.map(([x,y,z])=>[s*.465,a<0?max(.108,y-.065):y+.014,z]);
+        if(a<0){
+          const shoulder=well.map(([x,y,z])=>[s*max(.679,abs(x)-.122),y-.006,z]);
+          const tuck=well.map(([x,y,z])=>[s*.568,max(.111,y-.044),z]);
+          B.rows(wheelhouse,[well,shoulder,tuck,under]);
+        }else B.band(wheelhouse,well,under);
         B.band(wheelhouse,under,under.map(q=>[q[0],.094,q[2]]));
         B.panel(wheelhouse,[well[0],under[0],[s*.465,.094,under[0][2]],[well[0][0],.094,well[0][2]]]);
         const e=well.at(-1),h=under.at(-1);
@@ -230,9 +247,9 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       // Slender side skirt with interruption at both arches, lower sweep
       // thickens close to trailing wheel; a flared horizontal tip near the rear.
       const skirt=zs(-.895,.897).map(z=>{
-        const q=side(s,z,0),t=sm(.28,.851,z);
-        return [lift(q,-s*.027,.014,0),lift(q,s*(.022+.023*t),-.011,0),
-          lift(q,s*(.039+.036*t),-.025,0),lift(q,s*(.031+.029*t),-.051,0),
+        const q=side(s,z,0),t=sm(.28,.851,z),tread=bell(z,-.789,.139),kick=bell(z,.565,.207);
+        return [lift(q,-s*.027,.014+.044*tread+.029*kick,0),lift(q,s*(.019+.020*t),-.011+.018*tread+.012*kick,0),
+          lift(q,s*(.031+.044*t),-.023,0),lift(q,s*(.029+.028*t),-.044,0),
           [s*.689,.095+.022*t,z]];
       });
       B.rows(carbon,skirt);B.panel(carbon,skirt[0]);B.panel(carbon,skirt.at(-1));
@@ -274,16 +291,18 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
     const hood=(s,t,u)=>{
       const q=screenEnd(s,u),z=mix(F,q[2],t);
       const x=s*mix(.955,.734,ease(t))*u;
-      const skin=curve(rules.crown,z)+.182*ease(u)*(1-sm(0,1,t))-.019*u*u*sm(.22,1,t)+.016*sin(PI*u)**2*(1-t);
+      const crowning=frontTop(s,u)[1]-frontTop(s,0)[1];
+      const skin=curve(rules.crown,z)+crowning*(1-sm(.07,.96,t))-.019*u*u*sm(.22,1,t);
       const dy=q[1]-(curve(rules.crown,q[2])-.019*u*u);
-      return [x,skin+dy*sm(.28,1,t),z]
+      const pressing=.014*bell(u,.848,.124)*sin(PI*t)**1.25+.007*bell(u,.16,.40)*sin(PI*t)**1.36;
+      return [x,skin+dy*sm(.28,1,t)+pressing,z]
     };
     const currentSections={...sections,hood};
     canopies.set(shell,currentSections);
     const fender=(s,t,u)=>{
       const a=hood(s,t,1),b=side(s,a[2],1),p=blend(a,b,u);
       const k=bell(a[2],-1.468,.284);
-      const liftY=(.043*k+.007)*pow(sin(PI*u),1.28)*sm(0,.21,t);
+      const liftY=(.063*k+.006)*pow(sin(PI*u),1.38)*sm(0,.20,t);
       p[1]+=liftY;
       return p
     };
@@ -294,7 +313,18 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       q[1]+=dh*sin(PI*u)+.008*sm(.53,1.05,z)*sin(PI*u)**2;
       return q
     };
-    const frontUS=seq(0,1,n(12,27)),frontVS=seq(0,1,vs),
+    const h0=.440,h1=.872,
+      hc=t=>.697+.061*sm(h0,h1,t),
+      hs=t=>.0024+.044*pow(max(0,sin(PI*(t-h0)/(h1-h0))),.71),
+      ha=t=>hc(t)-hs(t),hb=t=>hc(t)+hs(t);
+    // Same panel sample boundaries on both sides of the cut, so successive
+    // rows and the front-module join match in position (no dotted T joints).
+    const hudU=t=>[
+      seq(0,ha(t),n(7,15)),
+      seq(ha(t),hb(t),n(4,6)),
+      seq(hb(t),1,n(6,12))
+    ];
+    const fu=hudU(0),frontUS=[...fu[0],...fu[1].slice(1),...fu[2].slice(1)],frontVS=seq(0,1,vs),
       tailUS=seq(0,1,n(13,28)),tailVS=frontVS;
     const rearDeck=(s,t,u)=>{
       if(t>=.999999999)return tailTop(s,u);
@@ -305,55 +335,54 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       return [s*w*u,y,z]
     };
     for(const s of both){
-      B.rows(paint,points(n(15,40),t=>frontUS.map(u=>hood(s,t,u))));
+      // The two narrow bonnet inlets are removed from the loft. As the
+      // lens moves towards the screen the aperture also sweeps outward.
+      const a=seq(0,h0,n(12,25)),hr=n(13,26),hs0=seq(h0,h1,hr),b=seq(h1,1,n(6,12));
+      const layout=[...a,...hs0.slice(1),...b.slice(1)];
+      const cards=(arr,k)=>arr.map(t=>hudU(t)[k].map(u=>hood(s,t,u)));
+      B.rows(paint,cards(layout,0));B.rows(paint,cards(layout,2));
+      B.rows(paint,cards(a,1));B.rows(paint,cards(b,1));
+      const hole=[...hs0.map(t=>hood(s,t,ha(t))),...hs0.slice().reverse().map(t=>hood(s,t,hb(t)))];
+      const hInner=hole.map(q=>[mix(q[0],s*.618,.012),q[1]-.009,q[2]]);
+      const floor=hInner.map(q=>[mix(q[0],s*.610,.095),q[1]-.026,mix(q[2],-1.31,.028)]);
+      B.band(trim,close(hole),close(hInner));B.band(carbon,close(hInner),close(floor));
+      B.rows(ink,[floor.slice(0,hr),floor.slice(hr).reverse()]);
+      const innerFin=hs0.slice(2,-2).map((t,i)=>{
+        const q=hood(s,t,hc(t)+.004),k=sin(PI*(t-h0)/(h1-h0));
+        return [lift(q,0,-.016,0),lift(q,-s*.007,-.0047-.002*k,0),lift(q,-s*.009,-.0143,.015)]
+      });
+      B.rows(carbon,innerFin);
+      if(!lite)B.pipe(satin,innerFin.map(row=>lift(row[1],0,.0006,0)),.0008,4);
       const last=hood(s,0,1);
-      // One deliberate, recessed bonnet slot on each side, plus three
-      // pressure-release louvres above the front tyres.
-      const flux=(a,b,c,d,n1)=>{
-        // Elliptical tapered cut long in z, with its outer wall supported
-        // directly off the original pressed bonnet rather than a slab.
-        const contour=(f,bias=0)=>points(n1,r=>{
-          const th=TAU*r,v=sin(th),u=cos(th),t=sat(a+(b-a)*v*f),q=sat(c+(d-c)*u*f+bias*v);
-          const p=hood(s,t,q);p[1]+=.0042+.0005*v;return p
-        });
-        const rim=contour(1,.043),g=contour(.88,.043).map(p=>lift(p,0,.0009,0));
-        const core=contour(.77,.034).map(p=>lift(p,0,.0023,0));
-        B.band(trim,rim,g);
-        B.band(carbon,g,core);
-        B.panel(ink,core.slice(0,-1));
-        const vane=points(n(5,12),t=>{
-          const a=hood(s,mix(.49,.804,t),mix(.655,.735,t)),p=lift(a,0,.006-.0008*t,0);
-          return [p,lift(p,s*.007,.0021,-.002),lift(p,s*.013,-.0004,0)]
-        });
-        B.rows(satin,vane)
-      };
-      flux(.661,.856,.690,.739,n(15,32));
-      // Real fender vent apertures: carve them into the surfacing loft
-      // (small intake trim must not sit on top of opaque white paint).
-      const z0=.20,z1=.552,u0=.375,u1=.738,stations=Array.from(new Set([0,z0,z1,1,...zs(F,-.996).map(z=>(z-F)/(-.996-F))].map(t=> Math.round(t*1e8)/1e8))).sort((a,b)=>a-b);
-      const patchAt=(rows,lo=0,hi=1)=>rows.map(t=>points(n(5,14),u=>fender(s,t,mix(lo,hi,u))));
+      // Upper fender: leading needle, two carbon curls and a dark inlay.
+      const z0=.201,z1=.561,stations=Array.from(new Set([0,z0,z1,1,...zs(F,-.996).map(z=>(z-F)/(-.996-F))].map(t=> Math.round(t*1e8)/1e8))).sort((a,b)=>a-b);
+      const fc=t=>.561+.062*sm(z0,z1,t),fw=t=>.016+.179*pow(max(0,sin(PI*(t-z0)/(z1-z0))),.57);
+      const lo=t=>fc(t)-fw(t),hi=t=>fc(t)+fw(t);
+      const patchAt=(rows,l=()=>0,h=()=>1)=>rows.map(t=>points(n(6,14),u=>fender(s,t,mix(l(t),h(t),u))));
       B.rows(paint,patchAt(stations.filter(t=>t>0&&t<=z0)));
       B.panel(paint,[last,...patchAt([stations[1]])[0].slice().reverse()]);
       B.rows(paint,patchAt(stations.filter(t=>t>=z1)));
       const ventRows=stations.filter(t=>t>=z0&&t<=z1);
-      B.rows(paint,patchAt(ventRows,0,u0));
-      B.rows(paint,patchAt(ventRows,u1,1));
-      const rim=[...seq(u0,u1,n(6,12)).map(u=>fender(s,z0,u)),...ventRows.slice(1).map(t=>fender(s,t,u1)),
-        ...seq(u1,u0,n(6,12)).slice(1).map(u=>fender(s,z1,u)),...ventRows.slice(0,-1).reverse().map(t=>fender(s,t,u0))];
-      const innerR=rim.map(([x,y,z])=>[mix(x,s*.846,.064),y-.006,mix(z,-1.484,.077)]);
+      B.rows(paint,patchAt(ventRows,()=>0,lo));
+      B.rows(paint,patchAt(ventRows,hi,()=>1));
+      const rim=[...seq(lo(z0),hi(z0),n(6,12)).map(u=>fender(s,z0,u)),...ventRows.slice(1).map(t=>fender(s,t,hi(t))),
+        ...seq(hi(z1),lo(z1),n(6,12)).slice(1).map(u=>fender(s,z1,u)),...ventRows.slice(0,-1).reverse().map(t=>fender(s,t,lo(t)))];
+      const innerR=rim.map(([x,y,z])=>[mix(x,s*.846,.058),y-.007,mix(z,-1.484,.081)]);
       B.band(trim,rim,innerR);
-      B.band(ink,innerR,innerR.map(p=>lift(p,0,-.025,0)));
-      B.grid(ink,n(7,13),3,(u,t)=>lift(fender(s,mix(z0,z1,t),mix(u0,u1,u)),0,-.031,0));
-      for(let i=0;i<3;i++){
-         const start=z0+.014+i*.106;
-         const fins=points(n(6,15),u=>{
-           const a=fender(s,start+.046*u,mix(u0+.016,u1-.013,u));
-           return [lift(a,0,-.012,-.011),lift(a,0,.001,.011),
-               lift(a,0,.0115*sin(PI*u)**.84+.002,.026),lift(a,0,.003,.049),
-               lift(a,0,-.018,.074)]
+      B.band(ink,innerR,innerR.map(p=>lift(p,0,-.028,0)));
+      B.grid(ink,n(8,15),3,(u,v)=>{
+        const t=mix(z0,z1,v);return lift(fender(s,t,mix(lo(t),hi(t),u)),0,-.037,0)
+      });
+      for(let i=0;i<2;i++){
+         const start=.258+i*.122;
+         const fins=points(n(7,17),u=>{
+           const t=start+.041*u+.013*sin(PI*u),a=fender(s,t,mix(lo(t)+.012,hi(t)-.012,u)),sweep=sin(PI*u)**.85;
+           return [lift(a,0,-.018,-.025),lift(a,0,-.006,-.012),
+               lift(a,0,.0135*sweep+.002,.010),lift(a,0,.0065*sweep,.026),
+               lift(a,0,-.014,.061),lift(a,0,-.032,.070)]
          });
-         B.rows(carbon,fins);B.band(ink,fins.map(r=>r[4]), fins.map(r=>lift(r[4],0,-.010,.009)));
-         if(!lite)B.pipe(satin,fins.map(q=>lift(q[2],0,.0006,0)),.0011,4);
+         B.rows(carbon,fins);B.band(ink,fins.map(r=>r[5]), fins.map(r=>lift(r[5],0,-.010,.008)));
+         if(!lite)B.pipe(satin,fins.map(q=>lift(q[2],0,.0006,0)),.0010,4);
       }
       B.rows(paint,zs(zwd,roofEnd).map(z=>points(n(7,17),u=>deckSide(s,z,u))));
       // The rear glass comes down to its own 512 mm x-axis hard-point. A
@@ -378,9 +407,9 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       patch(B,glass,(t,u)=>rear(s,t,u),n(10,27),n(8,22));
       const rimz=[...points(n(10,26),t=>screen(s,t,1)),...points(n(13,32),t=>roof(s,t,1)).slice(1),
         ...points(n(13,37),t=>rear(s,t,1)).slice(1)];
-      const frame=(p,j)=>{const q=waist(s,p[2]),a=sm(0,.157,j)*sm(1,.84,j);
-        const high=lift(blend(p,q,.084+.36*(1-a)),s*(.005+.018*a),-.003,.002),
-          low=lift(blend(q,p,.083+.34*(1-a)),s*(.007+.014*a),.004,.001);
+      const frame=(p,j)=>{const q=waist(s,p[2]),a=sm(0,.142,j)*sm(1,.82,j);
+        const high=lift(blend(p,q,.061+.346*(1-a)),s*(.005+.018*a),-.003,.002),
+          low=lift(blend(q,p,.066+.344*(1-a)),s*(.007+.014*a),.004,.001);
         return [p,high,low,q]
       };
       const frames=rimz.map((p,j)=>frame(p,j/(rimz.length-1)));
@@ -462,7 +491,7 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       const lead=1.801-.047*sin(PI*a)+.105*a**2+.059*round;
       const back=2.284+.047*sin(PI*a*.9)-.093*round-.028*sm(.008,.17,a);
       const z=mix(lead,back,u);
-      const rise=.016+.091*sm(.09,.56,a)-.033*sm(.78,1,a);
+      const rise=.016+.091*sm(.09,.56,a)-.050*sm(.78,1,a);
       const camber=.039*sin(PI*u)-.028*u-.014*sm(.9,1,u);
       const y=rise+camber-(bottom?.012+.009*sin(PI*u):0);
       return [s*x,y,z-1.982]
