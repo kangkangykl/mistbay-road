@@ -62,7 +62,25 @@
       brake:10.87, handbrake:5.31, steerTime:1.11, steerLock:1.067, response:.051,
       maxDrive:7.4, powerLimit:238, driveRise:.108, maxSpeed:70.7,
       linearDrag:.0108, airDrag:.000636, contactLength:4.98, contactWidth:1.96,
-      bodyRoll:.045, bodyPitch:.0025, shiftAt:Object.freeze([0,17.7,27.4,38,48.5,59.1,70.9]) })
+      bodyRoll:.045, bodyPitch:.0025, shiftAt:Object.freeze([0,17.7,27.4,38,48.5,59.1,70.9]) }),
+    // Seven short ratios and a deliberately mildly understeering high-speed balance.
+    mcl:Object.freeze({ ...base,
+      id:"mcl", wheelbase:2.677, frontArm:1.509, inertia:1.47, frontStiff:66.8,
+      rearStiff:90.6, transfer:0.0091, grip:13.45, aeroGain:1.83, brake:13.44,
+      handbrake:5.63, steerTime:0.902, steerLock:1.034, response:0.03, maxDrive:10.22,
+      powerLimit:346, driveRise:0.07, maxSpeed:79.8, linearDrag:0.0085, airDrag:0.000498,
+      contactLength:4.7, contactWidth:1.96, bodyRoll:0.028, bodyPitch:0.00176, idleRPM:920,
+      redline:8500, shiftRPM:8200, launchRPM:2780, maxGear:7, shiftDuration:0.116,
+      shiftCutWindow:0.072, shiftCut:0.33, turbo:true, shiftAt:Object.freeze([0,18.9,29.77,41.7,53.75,64.8,73.8,82.6]) }),
+    // Heavy hybrid: stronger all-speed thrust, eight ratios and torque fill on shifts.
+    rev:Object.freeze({ ...base,
+      id:"rev", wheelbase:2.732, frontArm:1.471, inertia:1.59, frontStiff:73,
+      rearStiff:87.5, transfer:0.0086, grip:14.11, aeroGain:1.99, brake:14.06,
+      handbrake:5.57, steerTime:0.928, steerLock:1.055, response:0.027, maxDrive:11.31,
+      powerLimit:399, driveRise:0.052, maxSpeed:83.9, linearDrag:0.0088, airDrag:0.000502,
+      contactLength:4.94, contactWidth:2.01, bodyRoll:0.027, bodyPitch:0.00165, idleRPM:980,
+      redline:9500, shiftRPM:9250, launchRPM:2910, maxGear:8, shiftDuration:0.098,
+      shiftCutWindow:0.054, shiftCut:0.54, hybrid:true, shiftAt:Object.freeze([0,17.5,28.45,36.45,47.4,57.6,66.8,76.55,86.3]) })
   });
   const tune = p => Object.prototype.hasOwnProperty.call(profiles,p.model) ? profiles[p.model] : base;
   function create(track) {
@@ -83,6 +101,10 @@
         power:0, regen:0, motorRPM:0,
         _hb:0, _revHold:0, _shift:0, _rack:0, _contact:0, _wall:0, _pitch:0
       });
+      const profile = tune(p);
+      if (profile.turbo || profile.hybrid) {
+        p.rpm = profile.idleRPM; p.boost = 0;
+      } else if (Object.prototype.hasOwnProperty.call(p, 'boost')) delete p.boost;
       return p;
     }
     function tick(p, input, h) {
@@ -118,9 +140,9 @@
         p.gear = reverse ? -1 : 1; p._shift = 0;
       } else if (!reverse && !p._shift) {
         const g = p.gear;
-        if (g < 6 && u >= C.shiftAt[g]) p.gear++;
+        if (g < (C.maxGear || 6) && u >= C.shiftAt[g]) p.gear++;
         else if (g > 1 && u < .81*C.shiftAt[g-1]) p.gear--;
-        if (g !== p.gear) p._shift = .165;
+        if (g !== p.gear) p._shift = C.shiftDuration || .165;
       }
 
       // A filtered, speed-sensitive steering rack. Small analog inputs remain useful.
@@ -140,9 +162,24 @@
       // A single-speed motor tapers off at high shaft speed; the six-speed R6
       // can carry more speed on the longest straights.
       const available = C.electric ? C.powerLimit - 35*smooth((U-38)/22) : C.powerLimit;
-      const engine = reverse ? -3.95 : Math.min(C.maxDrive, available/Math.max(U, 1));
+      const targetCut = C.shiftCutWindow == null ? .064 : C.shiftDuration-C.shiftCutWindow;
+      const shifting = p._shift > targetCut;
+      // Pressure takes time to build on the V8 and bleeds when lifting.
+      // The V12 keeps a bounded pedal/shift-dependent low-speed torque fill.
+      // Neither alters any of the six older drive curves.
+      if (C.turbo) {
+        const target = reverse ? 0 : p.throttle * (.36+.64*smooth((p.rpm-1950)/2900)) * (shifting?.70:1);
+        const boost = unit(finite(p.boost));
+        p.boost = blend(boost,target,h,target>boost?.132:.153);
+      } else if (C.hybrid) {
+        const target = reverse ? 0 : p.throttle * (.32+.51*smooth((37-U)/37)+.17*(shifting?1:0));
+        const boost = unit(finite(p.boost));
+        p.boost = blend(boost,target,h,target>boost?.060:.115);
+      }
+      const gain = C.turbo ? .875+.125*p.boost : C.hybrid ? .943+.069*p.boost : 1;
+      const engine = reverse ? -3.95 : Math.min(C.maxDrive*gain, available/Math.max(U, 1));
       const drive = engine*p.throttle * (1 - .69*p._hb) * (1 - dirt*.39)
-                  * (p._shift > .064 ? .31 : 1);
+                  * (shifting ? (C.shiftCut ?? .31) : 1);
       const stop = (C.brake*p.brake + C.handbrake*p._hb*(1-.77*p.brake))*(1-.31*dirt);
       // Static rolling hold at rest, kinetic drag otherwise; never brake through zero.
       let thrust = drive + grade*smooth(U/.65);
@@ -235,7 +272,8 @@
       p.regen = C.electric && !reverse ? unit((coastRegen+2.7*p.brake)*Math.abs(u)/130) : 0;
       p.motorRPM = C.electric ? 18000*Math.abs(u)/C.maxSpeed : 0;
       const targetRPM = C.electric ? C.idleRPM+(C.redline-C.idleRPM)*(p.motorRPM/18000) :
-          Math.max(C.idleRPM+p.throttle*1320, 7180*Math.abs(u)/(reverse?12:C.shiftAt[p.gear]));
+          Math.max(C.idleRPM+p.throttle*(C.launchRPM == null ? 1320 : C.launchRPM-C.idleRPM),
+            (C.shiftRPM || 7180)*Math.abs(u)/(reverse?12:C.shiftAt[p.gear]));
       p.rpm = blend(p.rpm, clamp(targetRPM, C.idleRPM, C.redline), h, .068);
       velocity(p);
     }
@@ -244,7 +282,7 @@
       if (!Number.isFinite(p._rack+p.x+p.z+p.yaw+p.s+p.d+p.speed+p.rpm+p.gear+
           p.pitch+p.roll+p.brake+p.impact+p.throttle+p._hb+p.accel+p.lateralG+p.slip+
           p._revHold+p._wall+p._contact+p._shift+p._pitch) ||
-          !Number.isInteger(p.gear) || p.gear===0 || p.gear < -1 || p.gear > 6)
+          !Number.isInteger(p.gear) || p.gear===0 || p.gear < -1 || p.gear > (tune(p).maxGear || 6))
         reset(p, finite(p.s), finite(p.d));
       const span = Math.min(dt, .1), n = Math.ceil(span/C.step-1e-10) || 1;
       for (let i=0; i<n; i++) tick(p, input || {}, span/n);

@@ -10,7 +10,7 @@ let config={};try{config=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}
 let paint=tour.coats[tour.model], quality=[0,1,2].includes(config.quality)?config.quality:0,
  muted=!!config.muted, option=clamp(~~config.option,0,2), view=clamp(~~config.view,0,2);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({paint,quality,muted,option,view}))}catch{}};
-let book,ctx,scene,camera,renderer,player,rivals,drive,track,race,sound,sun,showroom=0,orbit=0,
+let book,unlock,ctx,scene,camera,renderer,player,rivals,drive,track,race,sound,sun,showroom=0,orbit=0,
   pausedFrom='drive', dtAccumulator=0,last=0,autoScale=1,perfTime=0,perfFrames=0,filter=0,
   freeze=false,failed=false,toastTimer=0,gamepadPrev=[],lastView='',snap=true,garageAngle=0;
 const input={gas:0,brake:0,steer:0,handbrake:0}, pressed=new Set(), DRIVING=()=>ctx.phase==='drive'||ctx.phase==='countdown';
@@ -375,8 +375,8 @@ async function loadRoute(id){
  finally{changingCourse=false;last=0;if(!failed)reportWeather(false)}
 }
 function colorsFor(m){
- palette[0]=m==='c2'?[0xca917f,'玫铜']:m==='gt9'?[0xa2a7ac,'霜银']:m==='t4'?[0xfffcf4,'珠白']:[0xd93b23,'赤霞'];
- palette[1]=m==='t4'?[0x672933,'绛红']:[0xf3f3e5,'云白'];
+ palette[0]=m==='mcl'?[0xf3f5f3,'霜瓷白']:m==='rev'?[0xffc004,'日冕黄']:m==='c2'?[0xca917f,'玫铜']:m==='gt9'?[0xa2a7ac,'霜银']:m==='t4'?[0xfffcf4,'珠白']:[0xd93b23,'赤霞'];
+ palette[1]=m==='mcl'?[0x1f2734,'石墨']:m==='rev'?[0xfff5dc,'珍珠白']:m==='t4'?[0x672933,'绛红']:[0xf3f3e5,'云白'];
  palette[2]=m==='rs'?[0x16ac98,'青瓷']:[0x07564d,'深岚'];
  palette[4]=m==='ev'?[0xf6bb16,'铬黄']:[0xffb849,'蜜金']
 }
@@ -511,13 +511,32 @@ function setPhase(phase){
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
  if(!drive)clearInput()
 }
+function modelAvailable(model=ctx.model){
+ return model!=='mcl'&&model!=='rev'||unlock.isUnlocked(model);
+}
+function refreshAccess(){
+ const locked=!modelAvailable();
+ document.body.classList.toggle('preview-locked',locked);
+ for(const b of all('#garage [data-model]')){
+  const blocked=!modelAvailable(b.dataset.model);
+  if(blocked){b.dataset.locked='true';b.setAttribute('aria-label',WBTour.names[b.dataset.model]+'，未解锁，可预览')}
+  else{delete b.dataset.locked;if(b.dataset.model==='mcl'||b.dataset.model==='rev')b.setAttribute('aria-label',WBTour.names[b.dataset.model])}
+  b.classList.toggle('locked',blocked);
+ }
+ const go=$('start');go.disabled=locked;
+ go.querySelector('strong').textContent=locked?'尚未解锁':'出发';
+ if(locked)go.setAttribute('aria-describedby','unlockPanel');else go.removeAttribute('aria-describedby');
+ $('tourView').title=locked?'实景巡游 · 未解锁车辆仅预览':'实景巡游；随时接管自由驾驶';
+ WBUnlockUI.render({status:unlock.status(),model:ctx.model,route:ctx.route});
+}
 function home(){
  setPhase('menu');park();ctx.time=ctx.count=0;ctx.mode=modes[option];
  for(const a of rivals)a.root.visible=false;
- showroom=orbit=garageAngle=0;dtAccumulator=0;last=0;snap=true;
+ showroom=orbit=garageAngle=0;dtAccumulator=0;last=0;snap=true;refreshAccess();
 }
 function start(e){
  if(changingCourse||!$('keys').hidden)return;
+ if(!modelAvailable()){refreshAccess();notify('先完成本车的解锁挑战');return}
  sound.unlock(e);clearInput();ctx.time=0;ctx.count=3;ctx.mode=modes[option];ctx.view=views[view];
  setPhase('countdown');drive.reset(player,-2,0);for(const a of rivals)a.root.visible=ctx.mode==='race';
  clearPoses();race.start(ctx.mode);sound.event('start');sound.event('tick');
@@ -537,20 +556,28 @@ function recover(){
 }
 function finish(data={}){
  if(ctx.phase!=='drive')return;setPhase('finish');sound.event('finish');
+ // Only WBRace's terminal sector handler supplies this official run snapshot.
+ const ms=Number.isFinite(data.time)?Math.round(1000*data.time):0;
+ const scored=data.official===true&&data.model===ctx.model&&data.mode===ctx.mode&&data.route===ctx.route&&data.laps===ctx.laps&&ms>0&&['race','time'].includes(data.mode);
+ const progress=scored?unlock.record({route:data.route,model:data.model,mode:data.mode,laps:data.laps,level:data.level,ms,completed:true,official:true}):null;
+ const awards=(progress?.newlyUnlocked||[]).map(id=>WBTour.names[id]).filter(Boolean);
  const submit=$('communitySubmit');
  if(submit){
-  const eligible=ctx.mode==='time'&&Number.isFinite(data.time)&&data.time>0;
+  // Only official time trials can be offered to the public board.
+  const eligible=scored&&data.mode==='time'&&WBTour.models.includes(data.model);
   submit.hidden=!eligible;
   if(eligible){
    const target=new URL($('communityBoard').href);
-   target.hash=new URLSearchParams({route:data.route,model:ctx.model,laps:data.laps,timeMs:Math.round(1000*data.time)});
+   target.hash=new URLSearchParams({route:data.route,model:data.model,laps:data.laps,timeMs:ms});
    submit.href=target.href;
   }else submit.removeAttribute('href');
  }
  $('eventName').textContent=events[option];
  $('standing').textContent=data.title||(data.rank?'第 '+data.rank+' 名':'完成挑战');
  $('resultTime').textContent=clockTime(data.time??ctx.time);
- $('resultDetail').textContent=data.detail||('全程 '+(track.length/1000).toFixed(2)+' 公里');
+ const detail=$('resultDetail');
+ detail.textContent=data.detail||('全程 '+(track.length/1000).toFixed(2)+' 公里');
+ if(awards.length)detail.append(document.createElement('br'),document.createTextNode('已解锁 '+awards.join('、')));
  showroom=orbit=0;snap=true
 }
 // In free drive a paused shot is rendered locally, without the HUD or UI.
@@ -603,6 +630,7 @@ function closeBook(spot,e){
  // The route selector and timed race never consume demo positions.
  ctx.view=views[view];home();liveProbe?.bind();
  if(!spot)return;
+ if(!modelAvailable()){notify('先完成本车的解锁挑战');return}
  choose(2);setPhase('drive');ctx.count=0;ctx.time=0;
  sound.unlock(e);sound.event('resume');
  race.start('free',spot);
@@ -679,6 +707,7 @@ function keyboard(){
     if(models.length>1)models[(i+models.length+(k==='KeyQ'?-1:1))%models.length].click();
     document.activeElement?.blur();e.preventDefault();return
    }
+   if(/^(Digit[123]|Arrow(Up|Down)|Key[WS])$/.test(k)&&!modelAvailable()){e.preventDefault();return}
    if(/^(Digit[123]|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(k))$('start').focus({preventScroll:true});
    if(k==='ArrowDown'||k==='KeyS')choose(option+1);else if(k==='ArrowUp'||k==='KeyW')choose(option-1);
    else if(k==='ArrowRight'||k==='KeyD')livery((paint+1)%palette.length);else if(k==='ArrowLeft'||k==='KeyA')livery((paint+palette.length-1)%palette.length);
@@ -885,7 +914,8 @@ function installContextRecovery(canvas){
 
 async function boot(){
  if(window.WBMissingAssets?.size)return;
- if(!T||!window.WBRoutes||!window.WBWorld||!window.WBCar||!window.WBDrive||!window.WBRace||!window.WBSound)throw Error('缺少本地游戏组件');
+ if(!T||!window.WBRoutes||!window.WBWorld||!window.WBCar||!window.WBDrive||!window.WBRace||!window.WBSound||!window.WBUnlock?.create||!window.WBUnlockUI?.render)throw Error('缺少本地游戏组件');
+ unlock=WBUnlock.create();
  T.ColorManagement.legacyMode=false;
  await progress(6,'启动图形引擎');
  renderer=new T.WebGLRenderer({canvas:$('lake'),antialias:true,powerPreference:'high-performance',alpha:false});
@@ -902,7 +932,7 @@ async function boot(){
  player=buildActor(palette[paint][0],false,tour.model);rivals=colors.map((color,i)=>buildActor(color,true,WBTour.models[i]));
  await progress(73,'校准计时与导航');
  ctx={scene,camera,renderer,track,player,rivals,drive,input,route:tour.route,model:tour.model,level:tour.level,laps:tour.laps,phase:'menu',mode:modes[option],time:0,clock:0,count:0,
-     view:views[view],hud:$('hud'),finish};
+     view:views[view],hud:$('hud'),finish,canDrive:modelAvailable,refreshAccess};
  ctx.tyreContact=p=>runningGear.get(p?.root);
  sound=ctx.sound=WBSound.create(ctx);race=createRace();
  WBTour.init(ctx,loadRoute,changeCar);

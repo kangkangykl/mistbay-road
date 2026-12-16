@@ -10,7 +10,7 @@ const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a,b)=>min(b,max(a,x)),
 function group(parent,name){const g=new T.Group();parent.add(g);g.name=name;return g}
 function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
  if(!shell||!wheel||!board||!Batch)return null;
- const ev=model==='ev',rs=model==='rs'||model==='gt9',c2=model==='c2',t4=model==='t4',gt9=model==='gt9', x0=cockpit.x, y0=cockpit.y, both=[-1,1];
+ const mcl=model==='mcl',rev=model==='rev',ev=model==='ev',rs=model==='rs'||model==='gt9',c2=model==='c2',t4=model==='t4',gt9=model==='gt9', x0=cockpit.x, y0=cockpit.y, both=[-1,1];
  const body=group(shell,'07 | competition cell'),pilot=group(body,'07 | pilot'),head=group(body,'07 | helmet');
  const matte=finish(0xffffff,.015,.92,{vertexColors:true,envMapIntensity:.49}),
        leather=finish(0xffffff,.10,.47,{vertexColors:true,envMapIntensity:.53}),
@@ -33,7 +33,7 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
      'diffuseColor.rgb*=.91+.058*wrinkle+wt*(.215*tw+.092*rib)+.102*grain;'
    ].join('\n')).replace('#include <output_fragment>','outgoingLight=reflectedLight.directDiffuse*.57+reflectedLight.indirectDiffuse*.82+totalSpecular*.31;\n#include <output_fragment>');
  };
- const base=c2?0xc95d48:t4?0xb78443:gt9?0x718edc:ev?0xffb721:rs?0x2ec6b0:0xf04429, light=c2?0xfdbdae:t4?0xffdaa5:gt9?0xb3c8ff:ev?0xffec9c:rs?0x9bfaeb:0xffb081;
+ const base=mcl?0x2caaf5:rev?0xffba12:c2?0xc95d48:t4?0xb78443:gt9?0x718edc:ev?0xffb721:rs?0x2ec6b0:0xf04429, light=mcl?0xc8ebfe:rev?0xffe597:c2?0xfdbdae:t4?0xffdaa5:gt9?0xb3c8ff:ev?0xffec9c:rs?0x9bfaeb:0xffb081;
  const sw=(value,layer=matte)=>({rgb:new T.Color(value),layer});
  const jet=sw(0x10141a), navy=sw(0x1b2430), blue=sw(0x27394a),smoke=sw(0x4d6471),white=sw(0xc5c7b8),
      seam=sw(0x9ca8a6), stripe=sw(base), bright=sw(light), graphite=sw(0x101923,leather),
@@ -70,7 +70,7 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
    B.panel(m,[point(-.18,.20),point(.18,.20),point(0,-.16)])
  }
  // Carbon shells, scalloped bolsters, neck support, sill tub and diagonal rear brace.
- {
+ if(!rev&&!mcl){
    const seatHide=c2?sw(0x7a2c24,leather):t4?sw(0x69402c,leather):graphite,seatCloth=c2?sw(0xa03c31,matte):t4?sw(0x83543e,matte):navy;
    const B=new Batch(body),rear=t4?1.239:rs?.71:.87,barY=rs?1.096:1.175;
    B.box(jet,0,.261,.04,t4?1.248:1.46,.104,2.14);
@@ -122,8 +122,8 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
    flush(B)
  }
  // Anthropometry: 39 cm across shoulder joints, 26 cm helmet, 55 cm from shoulder to cuff.
- const shoulderY=ev?.853:rs?.815:.845, shoulderZ=ev?.157:rs?.147:.17;
- const headY=y0-(rs?.048:.046), headZ=rs?.142:ev?.159:.171;
+ const shoulderY=mcl?.804:rev?.801:ev?.853:rs?.815:.845, shoulderZ=mcl?.166:rev?.162:ev?.157:rs?.147:.17;
+ const headY=y0-(mcl?.072:rev?.065:rs?.048:.046), headZ=mcl?.156:rev?.151:rs?.142:ev?.159:.171;
  {
    const B=new Batch(pilot),sk=shoulderY;
    loft(B,navy,[[x0,.394,.163,.116,.084],[x0,.457,.163,.171,.113],[x0,.562,.171,.147,.107],
@@ -246,7 +246,7 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
 
 
  // Leather ring sleeve. A tiny repeating embossed-hole texture is mipmapped at distance.
- {
+ if(!rev&&!mcl){
    const cloth=document.createElement('canvas');cloth.width=128;cloth.height=128;
    const k=cloth.getContext('2d');
    k.fillStyle='#2e3237';k.fillRect(0,0,128,128);
@@ -349,7 +349,7 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
  }
  for(const s of both){
    const arm=group(body,'07 | upper '+s),fore=group(body,'07 | forearm '+s),hand=group(body,'07 | grip '+s);
-   const B=new Batch(arm),F=new Batch(fore),suit=sw(c2?0xae392b:t4?0x3d4a63:gt9?0x4d6ab5:ev?0xd8901b:rs?0x0e766d:0xb42825);
+   const B=new Batch(arm),F=new Batch(fore),suit=sw(mcl?0x143553:rev?0x252933:c2?0xae392b:t4?0x3d4a63:gt9?0x4d6ab5:ev?0xd8901b:rs?0x0e766d:0xb42825);
    // Sculpted shoulder cap, competition epaulette, quilted stretch panels.
    const row=(y,w,z=0)=>[0,y,z,w,w*.95];
    loft(B,suit,[row(.068,.005),row(.064,.022),row(.056,.038),row(.043,.057),row(.026,.070),row(.012,.076),row(-.005,.079),row(-.021,.081),
@@ -392,6 +392,38 @@ function create({shell,cockpit,model,board,wheel,Batch,finish,cap}){
    links.push({s,arm,fore,hand,x:x0+s*.181,elbow:V(),shoulder:V(),wrist:V(),dir:V(),bias:V()})
  }
 
+
+
+ // Preserve the contact rig through the side glass. Only the visible mesh
+ // changes: distant hands and sleeves follow the same six animated joints.
+ if(mcl){
+   function range(bone,draw){
+     const near=new T.Group(),far=new T.Group(),lod=new T.LOD();
+     near.add(...bone.children.slice());
+     const b=new Batch(far);draw(b);flush(b);
+     lod.addLevel(near,0);lod.addLevel(far,3.51,.095);bone.add(lod)
+   }
+   range(head,b=>{
+     loft(b,enamel,[[0,-.127,-.024,.085,.137],[0,-.089,-.021,.11,.14],[0,.033,0,.125,.137],[0,.078,.003,.106,.119],[0,.122,.003,.071,.076],[0,.14,.004,.013,.011]],13,.97);
+     loft(b,edge,[[0,-.124,-.02,.086,.143],[0,-.082,-.018,.114,.143],[0,.043,.002,.128,.14]],14,.93);
+     loft(b,lacquer,[[0,.042,.002,.128,.14],[0,.052,.002,.124,.138]],14,.93);
+     b.grid(sw(0x244555,visor),13,3,(u,v)=>[.129*sin((u-.5)*2.84),-.054+.094*v,-(.157+.009*sin(PI*v))*cos((u-.5)*2.84)]);
+     for(const s of both)b.orb(bolts,s*.124,.006,-.022,.008,.025,.025,8)
+   });
+   for(const {arm,fore,hand} of links){
+     range(arm,b=>{
+       loft(b,sw(0x143553),[[0,.063,0,.033,.032],[0,.006,0,.078,.076],[0,-.077,0,.079,.075],[0,-.189,0,.068,.066],[0,-.284,0,.057,.055],[0,-.315,0,.016,.014]],8,.93);
+       loft(b,white,[[0,-.05,0,.081,.078],[0,-.057,0,.081,.079]],8,.93)
+     });
+     range(fore,b=>{
+       loft(b,navy,[[0,.025,0,.041,.043],[0,-.035,0,.059,.059],[0,-.14,0,.052,.051],[0,-.26,0,.038,.038]],8);
+       loft(b,white,[[0,-.068,0,.062,.061],[0,-.079,0,.061,.061]],8)
+     });
+     range(hand,b=>{
+       b.orb(navy,0,0,.012,.049,.056,.06,8);b.orb(stripe,0,.032,-.019,.044,.026,.031,7)
+     })
+   }
+ }
 
  const pivot=V();
  function link(group,start,end,len,dir){
@@ -446,11 +478,27 @@ function project(model,eye,target,fov){
 }
 // A small slider across the passenger head rest. No teleporting the driver or car.
 function showcase({model,t=0}){
+ if(model==='mcl'){
+   const u=sin(t*.46);
+   return project(model,[.479-.105*u,.977+.012*u,-.431],[.058-.063*u,.808+.02*u,.255],56)
+ }
+ if(model==='rev'){
+   const u=sin(t*.48);
+   return project(model,[.458-.069*u,.948+.012*u,-.397+.018*u],[.047-.042*u,.829+.031*u,.244-.017*u],54.5)
+ }
  const rs=model==='rs'||model==='gt9', ev=model==='ev'||model==='t4', x=ev?-.36:rs?-.34:-.345;
  const m=sin(t*.31);
  return project(model,[.509+.028*m,rs?1.003:1.035,.204-.057*m],[x,rs?.916:ev?.952:.943,-.057-.026*m],46)
 }
 function instrument({model,t=0}){
+ if(model==='mcl'){
+   const u=sin(t*.42);
+   return project(model,[-.189+.059*u,1.006+.014*u,.189],[-.161+.056*u,.734,-.519],53)
+ }
+ if(model==='rev'){
+   const u=sin(t*.51);
+   return project(model,[-.224+.071*u,1.016-.004*u,.164],[-.216+.045*u,.728,-.485],51.5)
+ }
  const rs=model==='rs'||model==='gt9', ev=model==='ev'||model==='t4', x=ev?-.36:rs?-.34:-.345;
  return project(model,[x+.019+.022*sin(t*.43),.987,.142],[x+.065,.816,-.375],40.5)
 }

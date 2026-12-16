@@ -2,7 +2,7 @@
 const API_ORIGIN='https://mistbay-leaderboard.virocky616.workers.dev';
 const VERSION='community-v1';
 const routes={bay:'环湖公路',coast:'海风快速路',ridge:'山城梯田',campus:'南信大'};
-const models={r6:'汐锋 R6',ev:'霆岳 E3',rs:'岚隼 S',c2:'鸣砂 C2',gt9:'霜隼 GT9',t4:'曜巡 T4'};
+const models={r6:'汐锋 R6',ev:'霆岳 E3',rs:'岚隼 S',c2:'鸣砂 C2',gt9:'霜隼 GT9',t4:'曜巡 T4',mcl:'迈凯伦 765LT',rev:'兰博基尼 Revuelto'};
 const laps={'1':'1 圈','2':'2 圈','3':'3 圈'};
 const by=id=>document.getElementById(id), tables={route:routes,model:models,laps}, controls=Object.keys(tables);
 const networkHint='请检查网络；如需使用「魔法」，请确认代理配置正确后再试。';

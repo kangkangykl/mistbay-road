@@ -2,8 +2,9 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), group=attr=>Array.from(document.querySelectorAll('[data-'+attr+']')),
  routes=['bay','coast','ridge','campus'], labels=['环湖公路','海风快速路','山城梯田','南信大'],
- models=['r6','ev','rs','c2','gt9','t4'], levels=['club','sport','pro'], grades=['轻松','标准','竞速'],
- specs=['均衡 GT · 高速延伸','电动四门 · 强起步与回收','轻量双座 · 灵敏转向','中置敞篷 · 轻盈入弯','后置硬顶 · 高速下压力','四门轿跑 · 稳健长途'],
+ models=['r6','ev','rs','c2','gt9','t4','mcl','rev'],
+ names=Object.freeze({r6:'汐锋 R6',ev:'霆岳 E3',rs:'岚隼 S',c2:'鸣砂 C2',gt9:'霜隼 GT9',t4:'曜巡 T4',mcl:'迈凯伦 765LT',rev:'大牛 Revuelto'}), levels=['club','sport','pro'], grades=['轻松','标准','竞速'],
+ specs=['均衡 GT · 高速延伸','电动四门 · 强起步与回收','轻量双座 · 灵敏转向','中置敞篷 · 轻盈入弯','后置硬顶 · 高速下压力','四门轿跑 · 稳健长途','双涡轮 V8 · 主动尾翼','混动 V12 · 峰值动力'],
  KEY='mistbay.tour.v2.entry';
 // A single opening recommendation, only for a completely new garage. A prior
 // garage, lap file or partially readable game profile keeps its old fallback.
@@ -23,7 +24,7 @@ const campusOpening=first&&!!window.WBCampus&&available('c2');
 const route=routes.includes(settings.route)&&(settings.route!=='campus'||window.WBCampus)?settings.route:(campusOpening?'campus':'bay'),
  model=models.includes(settings.model)&&available(settings.model)?settings.model:(campusOpening?'c2':'r6'),
  level=levels.includes(settings.level)?settings.level:'sport',laps=[1,2,3].includes(settings.laps)?settings.laps:1;
-const coats={r6:0,ev:4,rs:2,c2:0,gt9:0,t4:0};
+const coats={r6:0,ev:4,rs:2,c2:0,gt9:0,t4:0,mcl:0,rev:0};
 for(const m of models)if([0,1,2,3,4].includes(settings.coats?.[m]))coats[m]=settings.coats[m];
 const state={route,model,level,laps,coats};
 function store(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
@@ -59,7 +60,7 @@ function refresh(c){
  $('distance').textContent=(c.track.length*.001).toFixed(2)+' KM';
  $('trip').textContent=free?'沿途慢游  ·  P 定格拍照':('全程 '+(c.track.length*.001*c.laps).toFixed(2)+' km  ·  '+
   (race?grades[levels.indexOf(c.level)]+'对手  ·  '+c.laps+' 圈':'单人计时  ·  '+c.laps+' 圈'));
- store()
+ c.refreshAccess?.();store()
 }
 function init(c,changeCourse,changeCar){
  group('route').forEach((b,i)=>{
@@ -77,5 +78,5 @@ function init(c,changeCourse,changeCar){
  group('level').forEach(b=>b.onclick=()=>{state.level=c.level=b.dataset.level;refresh(c)});
  refresh(c)
 }
-window.WBTour={state,paint,loadCourse,init,refresh,models};
+window.WBTour={state,paint,loadCourse,init,refresh,models,names};
 })()

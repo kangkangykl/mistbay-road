@@ -248,6 +248,7 @@ function create(ctx){
     ctx.finish({title:race?['','率先冲线','第二名','第三名','第四名'][rank]:
       (old&&better?'刷新纪录':'计时完成'), rank,time:t,best:state.best.time,
       lapTimes:state.lapTimes.slice(),route:state.route,laps:state.laps,level:state.level,
+       model:state.model,mode:state.mode,official:true,
       detail:(race?'第 '+rank+' / 4 名  ·  ':'')+(state.laps>1?state.laps+' 圈  ·  最快圈 '+stamp(min(...state.lapTimes))+'  ·  ':'')+
         '个人最佳 '+stamp(state.best.time)+'  ·  '+record});
   }
@@ -536,8 +537,10 @@ function dashboard(ctx,state,bots,road,bends,gates) {
     const ev=state.model==='ev',charge=ev&&p.regen>.015,usage=clamp((charge?p.regen:p.power)||0,0,1);
     put(gear,p.gear===-1?'R':ev?'D':String(p.gear));
     if(ev)put(power,(charge?'回收 ':'功率 ')+round(100*usage)+'%');
-    bar.firstChild.style.transform='scaleX('+(ev?usage:clamp(p.rpm/7500,0,1)).toFixed(3)+')';
-    bar.classList.toggle('wb-red',!ev&&p.rpm>6450);
+    const supercar=state.model==='mcl'||state.model==='rev';
+    const redline=supercar?(ctx.drive.profiles[state.model]?.redline||7500):7500;
+    bar.firstChild.style.transform='scaleX('+(ev?usage:clamp(p.rpm/redline,0,1)).toFixed(3)+')';
+    bar.classList.toggle('wb-red',!ev&&p.rpm>(supercar?.86*redline:6450));
     bar.classList.toggle('wb-regen',charge);
     const pace=time && state.best && state.best.pace;
     let ghost=null;

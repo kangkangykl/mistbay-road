@@ -20,7 +20,7 @@ const film=[
  ['心跳','dial',        2.8, [2310,3750,3870],                     21],
  ['归途','sweep',       5.0, [2768,4680,4450],                     30]
 ];
-const carNames={r6:'汐锋 R6',ev:'霆岳 E3',rs:'岚隼 S',c2:'鸣砂 C2',gt9:'霜隼 GT9',t4:'曜巡 T4'},paths={bay:0,coast:1,ridge:2,campus:3};
+const carName=m=>window.WBTour?.names?.[m]||'赛车',paths={bay:0,coast:1,ridge:2,campus:3};
 // The campus route's landmarks use the same x,z coordinates as the map. These
 // shots show the arches, radar dome and tower as built, without baked images.
 const college=[
@@ -49,8 +49,8 @@ function setup(ctx,cb){
    const phase=2*(Math.atan2(7.4,1.2)+.055*ctx.clock-.54);
    shoreAzimuth=.5*Math.atan2(sin(phase),cos(phase));
   }
-  cnt.textContent=portrait?'DRIVER  /  '+carNames[ctx.model]:String(7+paths[ctx.route]).padStart(2,'0')+'   /   '+String(shot+1).padStart(2,'0')+' — '+film.length;
-  $('bookTake').hidden=portrait;
+  cnt.textContent=portrait?'DRIVER  /  '+carName(ctx.model):String(7+paths[ctx.route]).padStart(2,'0')+'   /   '+String(shot+1).padStart(2,'0')+' — '+film.length;
+  $('bookTake').hidden=portrait||ctx.canDrive?.()===false;
   meter.hidden=portrait;
   $('bookTitle').textContent=portrait?'车手近景':isCampus()?college[shot][0]:film[shot][0];
   const kind=film[shot][1];
@@ -63,7 +63,7 @@ function setup(ctx,cb){
   overlay.hidden=false;shell.hidden=true;document.body.classList.add('reel');
   $('bookKeys').hidden=portrait;$('bookHold').hidden=portrait;
   $('bookExit').textContent='返回车库';
-  $('bookHint').textContent=portrait?'H / ESC':'V / ESC';
+  $('bookHint').textContent=portrait?'H / ESC':ctx.canDrive?.()===false?'仅预览 · V / ESC':'V / ESC';
   $('bookQuiet').hidden=!$('mute').classList.contains('muted');
   select(portrait?1:0);hold(false);
   cb.engage(e,portrait);advance(0);
@@ -71,6 +71,7 @@ function setup(ctx,cb){
  function end(take=false,e=null){
   if(!active)return;
   const p=ctx.player,spot={s:p.s,d:p.d,speed:clamp(p.speed,6.0,13.5)};
+  take=take&&ctx.canDrive?.()!==false;
   active=false;ctx.touring=false;ctx.tourDriver=false;hold(false);overlay.hidden=true;
   document.body.classList.remove('reel');ctx.rivals.forEach(a=>a.root.visible=false);
   cb.release(take?spot:null,e);
@@ -93,7 +94,7 @@ function setup(ctx,cb){
   else if(c==='Enter'||c==='NumpadEnter'){
    if(document.activeElement?.tagName==='BUTTON'&&overlay.contains(document.activeElement))
     document.activeElement.click();
-   else end(!portrait,e)
+   else if(portrait||ctx.canDrive?.()!==false)end(!portrait,e)
   }else if(!portrait){
    if(c==='Space')hold(!onHold);
    if(c==='ArrowRight'||c==='KeyC')step(1);
@@ -112,6 +113,14 @@ function setup(ctx,cb){
   a.brake=brake;a.throttle=brake?0:.36+.21*sin(t*1.43);
   a.gear=a.model==='ev'?1:(speed<15?1:speed<25?2:speed<35?3:4);
   a.rpm=clamp(850+speed*6750/(8+10*a.gear),920,7190);
+  if(a.model==='mcl'||a.model==='rev'){
+   const tune=ctx.drive.profiles[a.model],points=tune?.shiftAt;
+   if(Array.isArray(points)&&points.length>=3){
+    a.gear=1;while(a.gear<points.length-1&&speed>=points[a.gear])a.gear++;
+    const redline=tune.redline||7500,idle=tune.idleRPM||900;
+    a.rpm=clamp((redline-220)*speed/Math.max(.01,points[a.gear]),idle,redline);
+   }
+  }
   a.power=.37*a.throttle;a.regen=brake*.64;a.motorRPM=speed*209;
   return q
  }
@@ -134,7 +143,7 @@ function setup(ctx,cb){
    if(kind==='pass')gap=-5-4*k;
    actor(companion,pos+gap,-2.07+.22*sin(pos*.02),speed+(kind==='twin'?-3.9:0),p.brake);
    companion.root.visible=kind!=='portrait'&&kind!=='dial'&&kind!=='flank'&&kind!=='street';
-   if(q.zone!==tag){tag=q.zone;place.textContent=tag+'  ·  '+carNames[ctx.model]}
+   if(q.zone!==tag){tag=q.zone;place.textContent=tag+'  ·  '+carName(ctx.model)}
    meter.firstElementChild.style.transform='scaleX('+((shot+k)/film.length)+')';
   }else if(!tag){tag=ctx.track.at(p.s).zone;place.textContent=tag}
   v=kind==='dial'||(kind==='cockpit'&&!(isCampus()&&shot===5))?'cockpit':'chase';ctx.view=v;

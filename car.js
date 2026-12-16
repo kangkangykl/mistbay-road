@@ -305,6 +305,7 @@ function create({color,lite=false,model='r6'}={}){
     const begin=B.buf(paint).i.length;
     B.rows(paint,rows);skinRanges.push([begin,B.buf(paint).i.length]);
   };
+  if(!spec?.fullShell){
   addSkin(bodyZ.filter(z=>z<=-.79).map(deck));
   const cabinZ=zz.filter(z=>z>=-.79&&z<=1.27);
   B.rows(cabinSkin,cabinZ.map(deck));
@@ -363,13 +364,14 @@ function create({color,lite=false,model='r6'}={}){
     }
   }
   B.box(ink,0,.178,0,1.42,.10,4.18);
+  }
   // Sweep the corners round to the front and rear valances.
   function end(e,x,y,raise=0){
     const f=e<0,flat=f?.183:.129,w=f?.842:.873;
     return [x,y,e*(2.27-flat*(x/w)**2+raise)]
   }
   for(const e of both){
-    if(e<0&&spec?.nose)continue;
+    if(spec?.fullShell||(e<0&&spec?.nose))continue;
     const z=e*2.27,w=width(z);
     for(const s of both){
       const edge=topN.map(t=>bonnet(s,z,t));
@@ -414,6 +416,7 @@ function create({color,lite=false,model='r6'}={}){
   function arc(m,a,b){B.grid(m,lite?10:22,lite?8:15,(u,v)=>cap(lerp(a,b,v),2*u-1))}
   const screenStart=spec?.screenStart??(ev?-1.255:rs?-1.245:-1.091),
     screenEnd=spec?.screenEnd??(ev?2.016:rs?1.66:1.925),roofEnd=spec?.roofEnd??(ev?.939:rs?.461:.763);
+  if(!spec?.fullShell){
   arc(glass,screenStart,-.234);
   if(!open){arc(ev?optic:paint,-.234,roofEnd);arc(glass,roofEnd,screenEnd)}
   for(const z of open?[-.234]:[-.234,roofEnd])B.pipe(trim,series(lite?11:23,t=>cap(z,t*2-1,.001)),.009,5);
@@ -536,6 +539,7 @@ function create({color,lite=false,model='r6'}={}){
     }
     }
   }
+  }
   // Features are sampled in the local coordinates of the curved bumper, not billboarded.
   const stripe=(e,m,x1,x2,y1,y2,r,n=16)=>{
     const evalAt=(a,u)=>typeof a==='function'?a(u):a;
@@ -590,7 +594,7 @@ function create({color,lite=false,model='r6'}={}){
     return true;
   }
   if(spec?.details){
-    spec.details({B,shell,lite,model,ev,rs,paint,trim,ink,satin,bright,glass,optic,ruby,drl,tail,hi,reverseLight,grille,air,meshCore,caliper,alloys,cap,rail,bonnet,side,width,peak,top,warp,end,stripe,line,port,series,both,sm,lerp,lerp3,spline,clamp,bell,TAU,PI,Batch,finish,T});
+    spec.details({B,shell,lite,model,cockpit,cabinSkin,ev,rs,paint,trim,ink,satin,bright,glass,optic,ruby,drl,tail,hi,reverseLight,grille,air,meshCore,caliper,alloys,cap,rail,bonnet,side,width,peak,top,warp,end,stripe,line,port,series,both,sm,lerp,lerp3,spline,clamp,bell,TAU,PI,Batch,finish,T});
     if(!B.sets.has(hi))stripe(1,hi,-.26,.26,.74,.758,.052,16);
     if(!lite&&!B.sets.has(reverseLight))stripe(1,reverseLight,-.12,.12,.325,.337,.046,6)
   }else if(special){
@@ -875,6 +879,7 @@ function create({color,lite=false,model='r6'}={}){
   B.pipe(trim,airfoil.map(u=>duck(u)),.0075);
   }
   }
+  if(!spec?.ownPlate){
   // Recessed satin number plaque and small model-specific wing script.
   if(!lite){
     for(const s of both){
@@ -923,6 +928,7 @@ function create({color,lite=false,model='r6'}={}){
     ctx.fillStyle=finishPlate([0,'#fff'],[.48,'#f8fcff'],[1,'#adbed3']);ctx.fillText(label,283,91,316);
     plane(shell,new T.MeshBasicMaterial({map:tex(c),toneMapped:false}),.455,.113,0,.481,2.322);
   }
+  }
   // Wheels are independent rotating knuckles. Local +X points out on the right wheel.
   const wheels=[];
   function wheel(s,e){
@@ -932,6 +938,10 @@ function create({color,lite=false,model='r6'}={}){
     const W=new Batch(spin),n=lite?28:68,w=e>0?.136:.12;
     const p=(x,r,t)=>[s*x,r*cos(t*TAU),r*sin(t*TAU)];
     const lathe=(m,path,n1=n)=>W.rows(m,path.map(([x,r])=>series(n1+1,t=>p(x,r,t))));
+    if(spec?.wheelKit){
+      spec.wheelKit({W,p,w,s,e,lite,alloys,bright,ink,trim,caliper,satin,tyre,rotor,lathe,Batch,knuckle,T});
+      W.flush(!lite,true);wheels.push({knuckle,spin,e});return;
+    }
     const profile=[[-w,.245],[-w,.30],[-w*.89,.336],[-w*.649,R],[0,R],[w*.667,R],[w*.891,.339],[w,.317],[w+.004,.282],[w,.249]];
     if(!lite){
       for(let i=0;i<3;i++){
@@ -1019,7 +1029,7 @@ function create({color,lite=false,model='r6'}={}){
     const k=(sqrt(u*u+r*r)-abs(u))*(front?.432:.507)*sm(.49,.742,X)*sm(1.76,1.93,Z)*(1-sm(.85,.995,y));
     return [x-Math.sign(x)*k*.70711,y,z-Math.sign(z)*k*.70711]
   };
-  for(const {p} of B.sets.values())for(let i=0;i<p.length;i+=3){
+  if(!spec?.noFillet)for(const {p} of B.sets.values())for(let i=0;i<p.length;i+=3){
     const v=fillet(p[i],p[i+1],p[i+2]);p[i]=v[0];p[i+1]=v[1];p[i+2]=v[2]
   }
   const objects=B.flush(),glassMesh=objects.get(glass),highMesh=objects.get(hi);
@@ -1048,8 +1058,9 @@ function create({color,lite=false,model='r6'}={}){
   let driver=null,driverRig=null;
   if(!lite){
     glassMesh.castShadow=false;glassMesh.receiveShadow=false;glassMesh.renderOrder=2;
-    objects.get(cabinSkin).visible=false;
-    driver=inside(shell,cockpit,{paint,trim,ink,bright,satin,ruby},cap,rail,ev&&!spec,rs,open,model,spec);
+    if(!spec?.fullShell)objects.get(cabinSkin).visible=false;
+    driver=spec?.interior ? spec.interior({shell,cockpit,paint,trim,ink,bright,satin,ruby,cap,rail,Batch,finish,T}) :
+      inside(shell,cockpit,{paint,trim,ink,bright,satin,ruby},cap,rail,ev&&!spec,rs,open,model,spec);
     driverRig=G.WBDriver?.create?.({shell,cockpit,model,board:shell.getObjectByName('driver interior'),wheel:shell.getObjectByName('steering'),Batch,finish,cap,rail});
   }
   let heave=0,nod=0,ang=0,rearAng=0,pulse=0,wasBrake=null;
@@ -1074,10 +1085,11 @@ function create({color,lite=false,model='r6'}={}){
     shell.position.y=heave;shell.rotation.x=nod;
     if(driver)driver(actor,driving,dt,steer);
     if(driverRig)driverRig.update?.(actor,view,dt,steer);
+    spec?.animate?.(shell,actor,dt,view);
   }
   function setColor(hex){paint.color.set(hex)}
   update();
-  const hood={x:0,y:ev?1.078:rs?.89:.962,z:ev?-1.24:rs?-.99:-.98};
+  const hood=spec?.hoodAnchor||{x:0,y:ev?1.078:rs?.89:.962,z:ev?-1.24:rs?-.99:-.98};
   return {root,cockpit:{x:cockpit.x*sx,y:cockpit.y*sy,z:cockpit.z*sz},hood,update,setColor,driverRig};
 }
 // Driver-only geometry lives inside the opaque fastback. Dynamic LCD is updated only

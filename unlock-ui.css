@@ -1,0 +1,150 @@
+/* MISTBAY • garage / licence. Replace the unavailable drive setup in
+   the existing left rail, never the car or the route selector. */
+#unlockPanel:not([hidden])~:is(#modes,#tuning,#trip){display:none!important}
+#unlockPanel{
+ --pad:clamp(10px,calc(14*var(--r)),22px);
+ --rail:clamp(27px,calc(32*var(--r)),48px);
+ position:relative;isolation:isolate;pointer-events:auto;overflow:hidden;
+ color:var(--white);background:linear-gradient(117deg,#0b202ced,#061421eb);
+ backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px #c6e2f333,0 12px 25px #00112329;
+ font-size:clamp(12px,calc(14*var(--r)),21px);font-weight:600;line-height:1.32;
+ font-variant-numeric:tabular-nums;
+}
+#unlockPanel .ul-cap,#unlockPanel .ul-note{display:flex;align-items:center;gap:.65em;padding:0 var(--pad)}
+#unlockPanel .ul-cap{padding-top:.81em;color:var(--white)}
+#unlockPanel .ul-model{font-size:1.24em;font-weight:790;letter-spacing:.01em;line-height:1.25}
+#unlockPanel .ul-count{font:italic 800 1.19em var(--mono);color:var(--lime);margin-left:auto;white-space:nowrap}
+#unlockPanel .ul-rule{margin:.33em var(--pad) .73em;font-size:max(11px,.92em);color:#cdd9e1;font-weight:520}
+#unlockPanel .ul-table{width:100%;border-spacing:0;table-layout:fixed;font-size:inherit;font-weight:inherit}
+#unlockPanel :is(th,td){height:var(--rail);padding:0;vertical-align:middle;white-space:nowrap;font-weight:inherit}
+#unlockPanel th:first-child{text-align:left;width:38%;padding-left:var(--pad)}
+#unlockPanel thead{background:#020c154f;color:#c3d2dc;font-size:max(11px,.9em)}
+#unlockPanel thead th{height:calc(.84*var(--rail));font-weight:650}
+#unlockPanel td{text-align:center;color:#e7edf2}
+#unlockPanel :is(td:last-child,th:last-child){padding-right:calc(.68*var(--pad))}
+#unlockPanel tbody :is(th,td){border-bottom:1px solid #dbefff16}
+#unlockPanel .ul-here{background:linear-gradient(92deg,#b9f05d31,#b9f05d10)}
+#unlockPanel .ul-here th{color:var(--lime);box-shadow:inset 3px 0 var(--lime)}
+#unlockPanel .ul-time{font:700 1.04em var(--mono);letter-spacing:-.03em}
+#unlockPanel .ul-mark{display:inline-block;position:relative;height:.96em;width:.96em;vertical-align:-.11em;margin-right:.42em;border:1px solid #94aab9;border-radius:50%}
+#unlockPanel .ul-done{color:var(--lime)}
+#unlockPanel .ul-done .ul-mark{background:var(--lime);border-color:transparent}
+#unlockPanel .ul-done .ul-mark::after{content:"";position:absolute;left:22%;top:4%;width:29%;height:55%;border-right:.145em solid #0e2224;border-bottom:.145em solid #0e2224;transform:rotate(43deg)}
+#unlockPanel .ul-note{padding-block:.8em;font-size:max(11px,.92em);color:#b0c4d1;font-weight:520}
+#unlockPanel .ul-note b{font-weight:620;color:#f5f8fa}
+#unlockPanel .ul-alert{padding:0 var(--pad) .72em;color:#ffe2a4;font-size:.93em}
+#unlockPanel .ul-sr{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+#unlockPanel:not([hidden])~#start:disabled{cursor:default;pointer-events:none;color:#dfe9ef;background:#122435df;box-shadow:inset 0 0 0 1px #d2e7f540;letter-spacing:.06em}
+#unlockPanel:not([hidden])~#start:disabled :is(span,svg){display:none}
+/* CSS-only shackle remains crisp at both icon sizes; no font/icon assets. */
+#unlockPanel:not([hidden])~#start:disabled::after,#garage button[data-locked=true]::before{
+ content:"";display:inline-block;box-sizing:border-box;width:1em;height:1em;flex:none;background:currentColor;
+ --lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 8V6a4 4 0 018 0v2' fill='none' stroke='black' stroke-width='1.8'/%3E%3Cpath fill-rule='evenodd' d='M2.5 7h13v9h-13ZM8 10v3.3h2V10Z'/%3E%3C/svg%3E");
+ -webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat
+}
+#shell #home h1{width:max-content;max-width:94%}
+#paint #garage{grid-template-columns:repeat(4,minmax(0,1fr))}
+#paint #garage button{padding:0 .25em;display:flex;align-items:center;justify-content:center;min-width:0}
+#paint #garage button[data-locked=true]::before{font-size:.97em;margin-right:.25em;opacity:.93}
+#paint #garage button:is([data-model=rev],[data-model=mcl]) span{display:none}
+#paint #garage button:focus-visible{outline-offset:0;outline-width:2px;position:relative;z-index:1}
+#paint{width:clamp(510px,42vw,775px)}
+@media(max-width:1050px){
+ #paint{width:51vw;min-width:438px}
+ #paint #garage button{font-size:12px}
+ #paint #garage button span{display:none}
+}
+@media(max-width:850px){
+ #paint{width:51.25vw;min-width:0}
+ #paint #garage button{padding:0}
+ #paint .chips b{font-size:10px}
+}
+@media(max-width:740px) and (orientation:portrait){
+ #paint{width:auto}
+ #shell #home{width:min(calc(100% - var(--side) * 2),350px);overflow-x:hidden}
+ #shell #home:has(#unlockPanel:not([hidden])){max-height:calc(97vh - 250px);bottom:calc(1vh + 109px)}
+ #unlockPanel{--rail:25px}
+ #unlockPanel .ul-cap{padding-top:8px}
+ #unlockPanel .ul-note{padding-block:7px}
+ #unlockPanel:not([hidden])~#weatherMenu{margin-top:5px}
+}
+@media(max-width:820px){
+ #paint #garage button:is([data-model=mcl],[data-model=rev]){font-size:0}
+ #paint #garage button:is([data-model=mcl],[data-model=rev])::before{font-size:12px}
+ #paint #garage [data-model=mcl]::after{content:"765LT";font-size:12px}
+ #paint #garage [data-model=rev]::after{content:"大牛";font-size:12px}
+}
+@media(max-width:645px) and (orientation:landscape),(max-width:340px){
+ #paint #garage{gap:3px}
+ #paint #garage button{font-size:11px;letter-spacing:0}
+}
+@media(max-height:670px){
+ #unlockPanel{--rail:26px}
+ #unlockPanel .ul-cap{padding-top:7px}
+ #unlockPanel .ul-note{padding-block:7px}
+}
+@media(max-height:545px) and (orientation:landscape),(max-height:625px) and (orientation:portrait){
+ #unlockPanel{--rail:22px;--pad:9px}
+ #unlockPanel .ul-rule{margin:.24em var(--pad) .5em}
+ #unlockPanel .ul-note{padding-block:5px}
+ #shell #home:has(#unlockPanel:not([hidden])) h1{position:absolute;clip-path:inset(100%);max-width:1px;overflow:hidden}
+ #home:has(#unlockPanel:not([hidden]))>.label{margin-bottom:6px}
+}
+@media(max-width:745px) and (orientation:landscape){
+ #unlockPanel{--pad:7px;font-size:11px}
+ #unlockPanel .ul-cap{gap:4px}
+ #unlockPanel .ul-mark{margin-right:.25em}
+ #unlockPanel .ul-model{font-size:1.15em}
+ #unlockPanel .ul-note{gap:.4em}
+ #paint .chips{gap:6px}
+}
+@media(max-width:610px) and (orientation:landscape){
+ #paint{width:51vw}
+ #paint .chips{padding:4px 6px}
+ #paint #spec{display:none}
+ #shell #home:has(#unlockPanel:not([hidden])){bottom:2vh;top:auto;transform:none;max-height:calc(100vh - 64px);overflow:auto;pointer-events:auto;scrollbar-width:thin}
+}
+@media(max-height:390px) and (orientation:landscape){
+ #unlockPanel{--rail:19px}
+ #unlockPanel .ul-cap{padding-top:5px}
+ #unlockPanel .ul-note{padding-block:4px}
+ #unlockPanel .ul-rule{margin:.2em var(--pad) .35em}
+ #home:has(#unlockPanel:not([hidden]))>.label{display:none}
+}
+
+@media(max-height:597px) and (orientation:portrait){
+ #home:has(#unlockPanel:not([hidden]))>.label{display:none}
+}
+@media(max-width:630px) and (orientation:landscape){
+ #unlockPanel .ul-rule{font-size:10.5px;letter-spacing:-.02em}
+}
+
+/* Tiny phones share the bottom action row. Keep all four rows visible
+   even if the browser refuses storage; no controls moved onto the track. */
+@media(orientation:portrait) and (max-height:600px),(orientation:landscape) and (max-height:347px) and (max-width:640px){
+ #shell #home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px;align-items:end}
+ #home>*{grid-column:1/-1}
+ #home #start,#home #communityBoard{grid-column:auto;min-height:29px;height:30px;margin-top:4px;font-size:13px;padding-inline:9px;letter-spacing:0}
+ #home #start span{display:none}
+ #home #start svg{margin-left:auto;width:16px}
+ #home #communityBoard{gap:4px}
+ #home #communityBoard svg:last-child{display:none}
+ #home #start:disabled::after{margin-left:0}
+}
+@media(orientation:portrait) and (max-height:560px){
+ #shell header{top:5px}
+ #courses{top:76px}
+ #courses button{min-height:0;height:28px}
+ #courses button small{display:none}
+ #shell #home,#shell #home:has(#unlockPanel:not([hidden])){bottom:94px;max-height:calc(100vh - 204px)}
+ #paint #garage button{height:25px}
+ #paint .chips{padding:4px 6px;margin-top:4px}
+ #home .label{display:none}
+ #unlockPanel{--rail:20px}
+ #unlockPanel .ul-note{padding-block:4px}
+ #unlockPanel .ul-cap{padding-top:5px}
+}
+@media(orientation:landscape) and (max-height:347px) and (max-width:540px){
+ #home #start,#home #communityBoard{font-size:12px;padding-inline:6px}
+ #home #start:disabled::after{display:none}
+}

@@ -59,6 +59,83 @@
     return { body, edge };
   }
 
+
+  // The two workshop cars have authored pressure cycles, not pitched-up R6
+  // presets. One crank cycle takes 1920 samples at the 3000 RPM reference.
+  // Primary firing orders are 8 and 12 events per 720 degrees, with separate
+  // half-order weight, collector decay, and finite port variation.
+  const supercarProfiles=Object.freeze({
+    mcl:{v:8,idle:900,limit:8500,seed:0x65710a,
+      low:[[85,270,.47],[151,195,.61],[196,135,.80],[302,117,.24],[439,86,.12]],
+      rim:[[203,118,.47],[390,100,.51],[618,83,.35],[866,68,.17],[1346,51,.096]],
+      osc:[[2,.089,.31],[4,.32,1.2],[6,.083,1.04],[8,.46,.29],[12,.068,.44],[16,.043,.06]],
+      over:[[8,.23,.92],[12,.055,1.37],[16,.31,.25],[24,.086,1.68],[32,.025,.84]],
+      ports:[1.08,.895,1.11,.957,1.10,.91,1.03,.998],banks:[1,0,1,0,1,0,1,0],
+      decay:1, formant:221},
+    rev:{v:12,idle:980,limit:9500,seed:0xfac670,
+      low:[[73,329,.55],[125,260,.67],[154,153,.59],[298,162,.85],[417,106,.23],[618,96,.126]],
+      rim:[[273,111,.45],[468,152,.18],[601,111,.60],[895,99,.24],[1173,74,.086],[1715,48,.061]],
+      osc:[[3,.259,.57],[6,.75,.85],[9,.176,-.44],[12,.53,.23],[18,.118,.55],[24,.048,1.65]],
+      over:[[6,.11,.28],[12,.48,.60],[18,.12,.31],[24,.169,.93],[30,.054,.57],[36,.051,.09]],
+      ports:[1.03,.92,1.086,.971,1.043,.95,1.068,.968,1.049,.944,1.035,.973],banks:[1,0,1,0,1,0,1,0,1,0,1,0],
+      decay:1.08,formant:186}
+  });
+  function supercarBuffers(ac,voice) {
+    const sr=48000,len=1920*46,step=1920/voice.v,rnd=random(voice.seed);
+    const body=ac.createBuffer(1,len,sr),rim=ac.createBuffer(1,len,sr);
+    const a=body.getChannelData(0),b=rim.getChannelData(0);
+    function impulse(modes) {
+      const o=new Float32Array(1230);
+      for (const [f,t,k] of modes) {
+        const phi=TAU*f/sr, dec=Math.exp(-1/(t*voice.decay));
+        let q=1;
+        for(let i=0;i<o.length;i++,q*=dec) o[i]+=k*Math.sin(phi*i)*q;
+      }
+      for(let i=0;i<o.length;i++) o[i]*=clamp((o.length-i)/97);
+      return o;
+    }
+    const low=impulse(voice.low), high=impulse(voice.rim);
+    for(let j=0;j<len/step;j++) {
+      const k=j%voice.v,bank=voice.banks[k],p=j*step+bank*2+Math.floor((rnd()-.5)*4);
+      const hit=(.916+.149*rnd())*voice.ports[k], treble=(.895+.229*rnd())*hit;
+      for(let i=0;i<low.length;i++){
+        const u=(p+i+len)%len;
+        a[u]+=hit*(bank?.97:1.02)*low[i];
+        b[u]+=treble*(bank?1.045:.93)*high[i];
+      }
+      let air=0;
+      for(let i=0;i<step;i++){
+        air+=.173*(rnd()-.5-air);
+        b[(p+i+len)%len]+=treble*air*.24*(1-i/step);
+      }
+    }
+    const wave=voice.osc.map(([order,amp,phase])=>[order,amp,phase]),over=voice.over;
+    // Mild engine orders that would otherwise be lost when manifold channels
+    // are summed. Exact whole wave periods preserve each loop boundary.
+    for(let i=0;i<1920;i++){
+      const t=TAU*i/1920;let u=0,v=0;
+      for(const [o,k,p] of wave)u+=k*Math.sin(t*o+p);
+      for(const [o,k,p] of over)v+=k*Math.sin(t*o+p);
+      for(let j=i;j<len;j+=1920){a[j]+=.84*u;b[j]+=.52*v;}
+    }
+    for(const f of [a,b]){
+      let mean=0,peak=.001;for(const v of f)mean+=v;mean/=len;
+      for(const v of f)peak=Math.max(peak,Math.abs(v-mean));
+      for(let i=0;i<len;i++)f[i]=.94*(f[i]-mean)/peak;
+    }
+    // A short, pitched collector/chassis pulse for shifts; never a constant
+    // crackle soundtrack.  Functions start/end at zero; there is no DC step.
+    const hit=ac.createBuffer(1,4864,sr),h=hit.getChannelData(0);let n=0;
+    for(let i=0;i<h.length;i++){
+      const t=i/sr,u=clamp(t/.0035)*(1-clamp((t-.082)/.018));
+      n+=.24*(rnd()-.5-n);
+      const rate=voice.v===12?1:.78;
+      const a=TAU*rate*(145*t+95*.012*(1-Math.exp(-t/.012)));
+      h[i]=u*Math.exp(-t/.022)*(.54*Math.sin(a)+.18*Math.sin(a*2.5)+.16*n*Math.exp(-t/.009));
+    }
+    return {body,rim,hit};
+  }
+
   function makeSynth(ac) {
     const rand = random(0x9317a1), motor = motorBuffers(ac,rand);
     const noise = ac.createBuffer(1, 48000*4, 48000);
@@ -129,6 +206,104 @@
       }
       return { ...stream(motor.body,side.node,.47+.79*i), pan:side.pan };
     });
+
+    // Lazily create only the selected custom motor. Sources start once and
+    // fade out on car/mode changes. Shared mixers and pre-existing sources
+    // above retain their original initialisation order and random draws.
+    const supercars=new Map();
+    function sportVoice(id) {
+      if(supercars.has(id))return supercars.get(id);
+      const model=supercarProfiles[id],v12=id==='rev',rng=random(model.seed^0x217ff);
+      const wave=supercarBuffers(ac,model);
+      const engine=gain(cabin,0);
+      const upper=filter(engine,'lowpass',v12?4150:3450,-1);
+      const cutIce=filter(upper,'peaking',v12?2790:2340,1.05);
+      cutIce.gain.value=v12?-2.4:-3.0;
+      const warmth=filter(cutIce,'lowshelf',v12?201:159,.65);
+      warmth.gain.value=v12?1.6:.93;
+      const bore=filter(warmth,'peaking',model.formant,.53);
+      bore.gain.value=v12?1.75:1.04;
+      const deep=filter(bore,'highpass',v12?46:53,.67);
+      const pressure=stream(wave.body,deep), harmonics=stream(wave.rim,upper);
+      const breathing=filter(engine,'bandpass',v12?500:600,.92);
+      const vent=stream(noise,breathing,2.113*rng());
+      const narrow=filter(engine,'bandpass',v12?870:2130,v12?2.1:4.4);
+      const compressor=stream(noise,narrow,3.813*rng());
+      let boost=0,previous=0;
+      const airTone=v12?[]:[-1,1].map((side,i)=>{
+        const output=stereo(engine,side*.20), g=gain(output.node), o=ac.createOscillator();
+        o.type='sine';o.frequency.value=1680+i*37;o.connect(g);o.start();
+        return {hz:o.frequency,amp:g.gain};
+      });
+      function fleeting(freq,endFreq,time,amount,q){
+        const start=ac.currentTime+.004,g=gain(engine),f=filter(g,'bandpass',freq,q);
+        const src=ac.createBufferSource();src.buffer=noise;src.connect(f);
+        f.frequency.setValueAtTime(freq,start);
+        f.frequency.exponentialRampToValueAtTime(endFreq,start+time);
+        g.gain.setValueAtTime(0,start);
+        g.gain.linearRampToValueAtTime(amount,start+.011);
+        g.gain.exponentialRampToValueAtTime(.000008,start+time);
+        src.start(start,2.5*rng());src.stop(start+time+.01);
+        src.onended=()=>{src.disconnect();f.disconnect();g.disconnect();};
+      }
+      function snap(rpm,up,load) {
+        const start=ac.currentTime+.006,g=gain(engine),src=ac.createBufferSource();
+        src.buffer=wave.hit;src.playbackRate.value=clamp(.82*Math.sqrt(rpm/4300)+(up?.16:.09),.70,1.46);
+        src.connect(g);const amp=(v12 ? (up?.33:.31) : (up?.178:.216))*(.62+.38*load);
+        g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(amp,start+.003);
+        g.gain.exponentialRampToValueAtTime(.00001,start+.105);
+        src.start(start); src.onended=()=>{src.disconnect();g.disconnect();};
+      }
+      const inst={
+        v12,
+        reset(){boost=0;previous=0;},
+        on(on){set(engine.gain,on?1:0,.040);},
+        shift(rpm,up,load){
+          snap(rpm,up,load);
+          if(!v12&&up&&boost>.19)fleeting(2440,1260,.157,.035+.059*boost,3.15);
+        },
+        lift(rpm,spin){
+          if(v12){
+            if(spin>.72)fleeting(605,356,.153,.045*spin,1.39);
+          }else if(boost>.15){
+            fleeting(2850,1005,.237,.079*(.4+.6*boost),2.42);
+          }
+        },
+        update(p,t,rpm,load,spin,inside,hood,relative,wheel){
+          const dt=previous?clamp(t-previous,0,.084):.018;
+          previous=t;
+          const demanded=Number.isFinite(p.boost)?clamp(p.boost):clamp(load*(1.55*spin)**.7);
+          boost+=(demanded-boost)*(1-Math.exp(-(demanded>boost ? 9 : 12)*dt));
+          const cutTC=v12?.071:.087;
+          const cut=1-Math.exp(-Math.max(0,relative)/cutTC)*(v12?.66:.58);
+          const idle=(.0046*Math.sin(13.23*t)+.0035*Math.sin(7.59*t)+.0017*Math.sin(34.6*t))*
+            (1-clamp((rpm-model.idle)/1530));
+          const nearLimit=clamp((rpm-model.limit*.975)/(model.limit*.025))*load;
+          const revCut=1-nearLimit*.19*(.55+.45*Math.cos(TAU*15.3*t));
+          const f=(rpm/3000)*(1+idle);
+          set(pressure.rate,f,.019,.0004);
+          set(harmonics.rate,f,.019,.0004);
+          set(pressure.level,((v12?.104:.095)+(v12?.078:.060)*spin+(v12?.178:.153)*load+
+            .022*(1-load)*wheel)*revCut*cut*(hood?.94:1),.024);
+          set(harmonics.level,((v12?.018:.015)+(v12?.089:.065)*spin+
+            (v12?.115:.078)*load*(.41+.59*spin))*revCut*cut*(inside?.74:1),.032);
+          set(upper.frequency,v12?1150+3400*spin+1040*load:1180+2220*spin+782*load,.045,5);
+          set(bore.frequency,model.formant*(.83+.31*spin),.084,3);
+          set(warmth.gain,
+            v12?1.80+2.40*load*(1-.52*spin):.78+1.15*load,.076,.035);
+          set(breathing.frequency,(v12?265:312)+(v12?1010:1160)*spin,.045,6);
+          set(vent.level,((v12?.021:.015)+(v12?.062:.047)*load+.028*spin)*cut*(hood?1.09:1),.052);
+          set(narrow.frequency,v12?770+867*spin:1280+1450*spin+552*boost,.069,8);
+          set(compressor.level,v12?.025*load*spin*spin*cut:(.012+.075*boost)*boost*cut*(inside?.55:hood?1.19:1),.087);
+          for(const [i,whine] of airTone.entries()){
+            set(whine.hz,(1+i*.018)*(1200+1400*boost+910*spin),.080,4);
+            set(whine.amp,.0059*boost*boost*load*(inside?.52:1)*cut,.075,.0002);
+          }
+        }
+      };
+      supercars.set(id,inst);return inst;
+    }
+
     function note(hz,dt,duration,volume) {
       const start=ac.currentTime+.012+dt;
       for (const [ratio,amp,life] of [[1,1,1],[2.004,.17,.53],[3.012,.046,.34]]) {
@@ -170,6 +345,7 @@
     let zoneAt=-10, lake=0, lastSkid=0,edgeAt=-10,onKerb=false;
     function reset() {
       gear=undefined; throttle=impact=lastSkid=lake=0;edgeAt=-10;onKerb=false;
+      for(const voice of supercars.values())voice.reset();
       shiftAt=liftAt=hitAt=zoneAt=lastLoadAt=-10;
     }
     function update(ctx) {
@@ -177,8 +353,10 @@
       if (!p) return;
       const ev=p.model==='ev',light=p.model==='rs',tourer=p.model==='t4',roadster=p.model==='c2',nine=p.model==='gt9';
       const t=ac.currentTime, speed=Math.abs(num(p.speed)), v=clamp(speed/75);
-      const rpm=clamp(num(p.rpm,900),760,8300);
-      const spin=clamp((rpm-900)/6600);
+      const specialId=p.model==='mcl'||p.model==='rev'?p.model:null;
+      const model=specialId?supercarProfiles[specialId]:null,kit=specialId?sportVoice(specialId):null;
+      const rpm=model?clamp(num(p.rpm,model.idle),720,model.limit*1.009):clamp(num(p.rpm,900),760,8300);
+      const spin=model?clamp((rpm-model.idle)/(model.limit-model.idle)):clamp((rpm-900)/6600);
       const load=clamp(num(p.throttle)), brake=clamp(num(p.brake));
       const patches=ctx.tyreContact?.(p),dirt=clamp(num(patches?.gravel)*1.75),gearNow=num(p.gear,1);
       const inside=ctx.view==='cockpit', hood=ctx.view==='hood';
@@ -187,11 +365,15 @@
       const slide=clamp((slip-.12)/.79)*moving;
       if (!ev && gear!==undefined && gear!==gearNow && speed>3 && relative>.17) {
         shiftAt=t;
-        puff(290,86,.19,.29);
-        if (gearNow>gear && spin>.18) puff(3100,750,.23,.079+.062*load,1.65);
+        if(kit)kit.shift(rpm,gearNow>gear,load);
+        else {
+          puff(290,86,.19,.29);
+          if (gearNow>gear && spin>.18) puff(3100,750,.23,.079+.062*load,1.65);
+        }
       }
       if (!ev && throttle>.56 && load<throttle-.32 && spin>.36 && t-liftAt>.47 && t-shiftAt>.22) {
-        liftAt=t; puff(2730,550,.36,.078*spin,1.8);
+        liftAt=t;
+        if (kit)kit.lift(rpm,spin); else puff(2730,550,.36,.078*spin,1.8);
       }
       const contact=clamp(num(p.impact));
       if (contact>impact+.069 && t-hitAt>.23 && speed>1) {
@@ -215,6 +397,12 @@
       set(inverter.freq,820+2150*shaft,.045,4);
       set(inverter.level,ev?(.012+.027*load+.015*regen)*moving:0,.08);
       set(body.rate,pitch,.029); set(edge.rate,pitch,.029);
+      for(const voice of supercars.values())voice.on(voice===kit);
+      if(kit) {
+        set(body.level,0,.031); set(edge.level,0,.034); set(intake.level,0,.032); set(spool.level,0,.051);
+        set(cabin.frequency,inside?(kit.v12?3490:3880):hood?8600:10400,.13,9);
+        kit.update(p,t,rpm,load,spin,inside,hood,relative,wheel);
+      } else {
       set(cabin.frequency,inside?(roadster?7800:tourer?2810:3450):hood?8600:10400,.13,9);
       set(exhaust.frequency,(tourer?.83:nine?1.16:1)*(810+1790*spin+1750*load),.06,5);
       set(body.level, ev?0:(light?.81:tourer?1.08:roadster?.91:1)*(.113+.087*spin+.158*load+.021*(1-load)*wheel)*cut*(hood ? .92 : 1),.03);
@@ -223,6 +411,7 @@
       set(intake.level,ev?0:(.027+.068*load+.044*spin)*cut,.043);
       set(spool.freq, 1680+2460*spin+480*load,.11,7);
       set(spool.level,ev||light||roadster?0:.067*spin*load*(hood?1.5:1),.15);
+      }
       set(roll.level, (.011*moving+.088*v+.046*dirt*moving)* (inside?1.28:1));
       set(roll.freq, 208+376*wheel-93*dirt,.065,3);
       const energy=clamp((speed-2.0)/19),wash=energy*(.153+.087*v)*(inside?.77:1);
