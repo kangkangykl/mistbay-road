@@ -169,15 +169,28 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  for(const s of S){
   const lamps=sep(lite?15:36,u=>{
    const x=mix(.246,.914,u),y=curve(lampK,x),w=.00135+.00365*sin(Math.PI*u)**.41;
-   return {x:s*x,y,w,z:.006+.003*sin(Math.PI*u)};
+   // Thinner V4-B outer lens wrap; retain pixel legibility on the lite AI mesh.
+   const taper=sm(0.,.12,u)*(1.-sm(.87,1.,u));
+   const lens=(lite?.00155:.00085)+(lite?.00365:.00290)*sin(Math.PI*u)**.53*taper;
+   return {x:s*x,y,w,lens,z:.006+.003*sin(Math.PI*u)};
   });
   B.rows(carbon,lamps.map(({x,y,w,z})=>[
    ext(x,y-w-.006,z-.013),ext(x,y-w-.005,z+.003),ext(x,y-w-.002,z+.007),ext(x,y-w,z+.007),
    ext(x,y+w,z+.007),ext(x,y+w+.003,z+.006),ext(x,y+w+.005,z-.002),ext(x,y+w+.006,z-.013)
   ]));
-  B.rows(ruby,lamps.map(({x,y,w,z})=>[ext(x,y-w,z+.009),ext(x,y+w,z+.009)]));
-  B.rows(tail,lamps.map(({x,y,w,z})=>[ext(x,y+w*.4,z+.010),ext(x,y+w*.86,z+.010)]));
-  B.rows(hi,lamps.map(({x,y,w,z})=>[ext(x,y-w*.56,z+.011),ext(x,y+w*.23,z+.011)]));
+  // Seat the dark-red lens at the existing surround, then bow only the
+  // lens crown. Keep the production ruby/tail/hi materials and their live
+  // WBCar updates; there is no new shader, texture, or separate lamp rig.
+  B.rows(ruby,lamps.map(({x,y,lens,z})=>[
+   ext(x,y-lens,z+.0087),ext(x,y-lens*.47,z+.00965),
+   ext(x,y+lens*.31,z+.0100),ext(x,y+lens,z+.0088)
+  ]));
+  B.rows(tail,lamps.map(({x,y,lens,z})=>[
+   ext(x,y+lens*.31,z+.01055),ext(x,y+lens*.96,z+.00945)
+  ]));
+  B.rows(hi,lamps.map(({x,y,lens,z})=>[
+   ext(x,y-lens*.70,z+.01065),ext(x,y+lens*.26,z+.01105)
+  ]));
   const shaft=lite?null:lamps.filter((a,i)=>i%4===0&&i>4&&i<43);
   if(shaft)for(const {x,y,w,z} of shaft){
    const d=.006+.003*abs(x);

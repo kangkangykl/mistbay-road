@@ -77,6 +77,15 @@ G.WBMclFront=function(ctx){
       `);
     };
   }
+  // Full detail uses the seven editable Blender materials as native Web meshes.
+  // Keep the old procedural lower geometry for lite or if the file is absent.
+  const baked=!lite&&G.WBMclV4NativeFront;
+  const frontMats=baked?{lacquer,
+    well:finish(0x10151b,.11,.395,{envMapIntensity:.18}),
+    carbon,satin:polished,
+    lens:finish(0x668195,.43,.167,{envMapIntensity:.32}),
+    drl,recess:finish(0x070a0e,.12,.68,{envMapIntensity:.12})
+  }:null;
   const topKnots=Array.isArray(shared.topU)?shared.topU:lin(0,1,N(13,27));
   const sideKnots=Array.isArray(shared.sideV)?shared.sideV:lin(0,1,N(8,19));
   const zKnots=union(lin(0,1,N(6,13)),[.107,.987]);
@@ -232,6 +241,7 @@ G.WBMclFront=function(ctx){
     B.rows(carbon,centreCore.map(u=>[face(s,u,.155,.197),face(s,u,.144,.169),face(s,u,.140,.119)]));
     // Curled airfoil in the lower outer scoop, thin at the unguarded tip,
     // chunky enough to read against the tunnel at a driving distance.
+    if(!baked){
     const ribs=lin(0,1,N(8,20));
     B.rows(carbon,ribs.map(t=>{
       const u=lerp(.359,.645,t),y=.142+.176*(1-t)**1.72,
@@ -255,6 +265,7 @@ G.WBMclFront=function(ctx){
     B.rows(ink,gate.map(u=>{
       const a=shoe(s,u),b=shoe(s,u,1);return [offset(a,0,-.012,.014),offset(b,0,-.014,.025),b];
     }));
+    }
     // The carbon sole wraps the bottom corner in one curve rather than
     // crossing two near-coplanar fins. It heads inward before the wheel.
     const outer=lin(PL1,1,N(4,8));
@@ -333,12 +344,17 @@ G.WBMclFront=function(ctx){
     outside(after,L1,yCut(LT,L1),(u,k)=>sm(k,1,u));
     band(paint,s,head,u=>yCut(LT,u),yJoin,0,eyeRows);
     band(paint,s,head,yLo,u=>yCut(LB,u),0,eyeRows);
-    lamp(s);lowerFace(s);side(s);
+    if(!baked)lamp(s);lowerFace(s);side(s);
     // Arch seam rises toward the glass and stays subtle on white paint.
     if(!lite){
       const line=lin(0,.685,50).map(u=>offset(hood(s,u,.070+.93*(u/.685)**3.28),0,.0021,0));
       B.pipe(satin,line,t=>.0011+.00042*sin(pi*t),4);
     }
+  }
+  if(baked)for(const [name,[vertices,triangles]] of Object.entries(baked)){
+    const packet=B.buf(frontMats[name]),base=packet.p.length/3;
+    for(const v of vertices)packet.p.push(v);
+    for(const i of triangles)packet.i.push(base+i);
   }
   nosePlate();
 };

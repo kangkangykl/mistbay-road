@@ -1055,6 +1055,7 @@ function create({color,lite=false,model='r6'}={}){
     }
     spec?.comb?.({g,skinRanges,seams,sm});
   }
+  if(model==='mcl')G.WBMclV4?.apply(shell,lite);
   let driver=null,driverRig=null;
   if(!lite){
     glassMesh.castShadow=false;glassMesh.receiveShadow=false;glassMesh.renderOrder=2;

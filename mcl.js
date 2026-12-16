@@ -392,14 +392,14 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
            // the opening lip and fades deeper as it approaches either end.
            const sample=(advance,depth)=>{
              const v=t+advance, pad=.10+.075*abs(2*u-1);
-             return lift(fender(s,v,mix(lo(v),hi(v),mix(pad,1-pad,u))),0,-depth,0);
+             return lift(fender(s,v,mix(lo(v),hi(v),mix(pad,1-pad,u))),0,-depth-(lite?0:.010),0);
            };
            return [sample(-.022,.023),sample(-.009,.012),
                sample(.011,.009-.004*sweep),sample(.029,.012-.003*sweep),
                sample(.055,.022),sample(.068,.034)]
          });
          B.rows(carbon,fins);B.band(ink,fins.map(r=>r[5]), fins.map(r=>lift(r[5],0,-.010,.008)));
-         if(!lite)B.pipe(satin,fins.map(q=>lift(q[2],0,.0006,0)),.0010,4);
+         if(!lite&&!G.WBMclV4NativeFront)B.pipe(satin,fins.map(q=>lift(q[2],0,.0006,0)),.0010,4);
       }
       B.rows(paint,zs(zwd,roofEnd).map(z=>points(n(7,17),u=>deckSide(s,z,u))));
       // The rear glass comes down to its own 512 mm x-axis hard-point. A
