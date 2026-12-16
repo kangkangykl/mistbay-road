@@ -5,6 +5,7 @@ const routes={bay:'环湖公路',coast:'海风快速路',ridge:'山城梯田',ca
 const models={r6:'汐锋 R6',ev:'霆岳 E3',rs:'岚隼 S',c2:'鸣砂 C2',gt9:'霜隼 GT9',t4:'曜巡 T4'};
 const laps={'1':'1 圈','2':'2 圈','3':'3 圈'};
 const by=id=>document.getElementById(id), tables={route:routes,model:models,laps}, controls=Object.keys(tables);
+const networkHint='请检查网络；如需使用「魔法」，请确认代理配置正确后再试。';
 const fmt=n=>String(Math.floor(n/60000)).padStart(2,'0')+':'+String(Math.floor(n/1000)%60).padStart(2,'0')+'.'+String(n%1000).padStart(3,'0');
 const valid=(k,v)=>Object.prototype.hasOwnProperty.call(tables[k],v);
 for(const k of controls)for(const [value, label] of Object.entries(tables[k]))by(k).add(new Option(label,value));
@@ -36,7 +37,7 @@ async function load(){
    const row=rows.insertRow();for(const t of [String(++count),s.nickname,fmt(s.timeMs)])row.insertCell().textContent=t;
   }
   status.textContent=count?'':'这里还没有成绩，等你来跑第一圈。';
- }catch{if(request===flight)status.textContent='排行榜暂时无法连接，请稍后重新打开。'}
+ }catch{if(request===flight)status.textContent='排行榜暂时无法连接。'+networkHint}
 }
 for(const k of controls)by(k).addEventListener('change',load);
 function playerId(){
@@ -54,11 +55,13 @@ form.addEventListener('submit',async e=>{
  try{
   const res=await fetch(endpoint(),{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),body:JSON.stringify({...pending,nickname,playerId:playerId(),gameVersion:VERSION})});
   if(res.status===429){submitStatus.textContent='提交太频繁，请稍后再试。';return}
-  if(!res.ok||!(await res.json()).ok)throw new Error('rejected');
+  if(res.status>=400&&res.status<500){submitStatus.textContent='成绩未上传，请检查昵称后再试。本地成绩不受影响。';return}
+  if(!res.ok)throw new Error('server');
+  if(!(await res.json()).ok){submitStatus.textContent='成绩未上传，请检查昵称后再试。本地成绩不受影响。';return}
   for(const k of controls)by(k).value=String(pending[k]);pending=null;
   history.replaceState(null,'',location.pathname+'?'+new URLSearchParams(current()));form.hidden=true;
   await load();status.textContent='上传成功。'+(status.textContent?' '+status.textContent:'');
- }catch{submitStatus.textContent='上传未确认，请检查网络或昵称后重试。本地成绩不受影响。'}finally{button.disabled=false}
+ }catch{submitStatus.textContent='上传未确认。'+networkHint+'本地成绩不受影响。'}finally{button.disabled=false}
 });
 load();
 })();

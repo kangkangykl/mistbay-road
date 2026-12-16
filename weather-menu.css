@@ -20,7 +20,7 @@
 #weatherMenu+#tuning{margin-top:0}
 #weatherMenu+#tuning[hidden]+#trip{padding-top:calc(10*var(--r))}
 /* Same outbound link, styled as a secondary garage action below the race summary. */
-#communityBoard{
+:is(#communityBoard,#communitySubmit){
  display:flex;align-items:center;gap:.58em;pointer-events:auto;touch-action:manipulation;
  width:100%;height:clamp(34px,calc(40*var(--r)),60px);margin-top:calc(9*var(--r));
  padding:0 calc(17*var(--r));text-decoration:none;color:var(--white);
@@ -28,11 +28,16 @@
  background:#071622cd;backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px #fff5;
  transition:color .2s,box-shadow .2s,background .2s,transform .2s
 }
-#communityBoard svg{width:1.22em;height:1.22em;fill:none;stroke:var(--lime);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
-#communityBoard svg:last-child{margin-left:auto;stroke:currentColor;width:1.08em;height:1.08em}
-#communityBoard:hover{color:var(--lime);background:#071622ed;box-shadow:inset 0 0 0 1px var(--lime)}
-#communityBoard:focus-visible{outline:2px solid white;outline-offset:3px}
-#communityBoard:active{transform:translateY(2px)}
+:is(#communityBoard,#communitySubmit) svg{width:1.22em;height:1.22em;fill:none;stroke:var(--lime);stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+:is(#communityBoard,#communitySubmit) svg:last-child{margin-left:auto;stroke:currentColor;width:1.08em;height:1.08em}
+:is(#communityBoard,#communitySubmit):hover{color:var(--lime);background:#071622ed;box-shadow:inset 0 0 0 1px var(--lime)}
+:is(#communityBoard,#communitySubmit):focus-visible{outline:2px solid white;outline-offset:3px}
+:is(#communityBoard,#communitySubmit):active{transform:translateY(2px)}
+#results #communitySubmit{margin:0;height:clamp(34px,calc(46*var(--r)),58px);letter-spacing:.02em}
+#results #communitySubmit:not([hidden]) + .action{margin-top:calc(12*var(--r))}
+@media(max-width:580px){
+ #shell #results{width:min(86vw,330px);left:max(7vw,var(--side))}
+}
 #home .action{margin-top:calc(8*var(--r))}
 @media(max-height:660px){#weatherMenu{margin-top:8px}}
 @media(max-width:740px),(max-height:470px){#weatherMenu kbd{display:none}}

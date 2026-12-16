@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#101b25"><title>雾湾公路 · MISTBAY 昼夜巡回</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath fill='%23b9f05d' d='M1 31L12 10h8l-2 10 9-10h13L30 31h-8l6-13-12 13h-6l2-11-5 11z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css"><link rel="stylesheet" href="weather-menu.css?v=wx1216">
+<link rel="stylesheet" href="mistbay.css"><link rel="stylesheet" href="race.css"><link rel="stylesheet" href="weather-menu.css?v=score-ui1216">
 </head><body data-phase="boot">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="emblem" viewBox="0 0 52 30"><path fill="currentColor" d="M0 28 14 2h10l-2 13L35 2h16L37 28H26l10-18-17 18h-7l3-14-8 14H0Z"/></symbol>
@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  <section id="results" class="panel" hidden>
   <div class="label"><i></i><span id="eventName"></span> / FINISH</div>
   <h2 id="standing"></h2>
-  <div id="resultTime"></div><p id="resultDetail"></p><a id="communitySubmit" hidden target="_blank" rel="noopener" style="display:inline-block;margin:0 0 8px;color:#c9f66c;pointer-events:auto">上传成绩</a>
+  <div id="resultTime"></div><p id="resultDetail"></p><a id="communitySubmit" hidden target="_blank" rel="noopener" title="在新标签页确认上传"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 15v5h14v-5"/></svg><span>上传成绩</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
   <button class="action" data-action="retry"><strong>再次出发</strong><span>ENTER</span><svg><use href="#arrow"/></svg></button>
   <button class="choice" data-action="menu">返回车库 <small>ESC</small></button>
  </section>
