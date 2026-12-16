@@ -37,8 +37,21 @@ G.WBRevAero=function({B,lite,both,paint,trim,ink,optic,grille,air,satin,lerp,ser
       return [[x,.138,.009],[x,.124,peak-.007],[x,.118,peak],
         [x,.108,peak-.003],[x,.103,-.061]];
     });
-    B.rows(grille,chin.map(row=>row.map(f)));
-    if(!lite)B.pipe(air,chin.map(r=>f(r[2])),.0025,4);
+    B.rows(grille,chin.map(([a,b,c,d,e])=>lite?[a,b,c,d,e].map(f):[b,c,d,e].map(f)));
+    if(!lite){
+      B.pipe(air,chin.map(r=>f(r[2])),.0025,4);
+      // Round the shoulder of the central splitter and rake the intake
+      // vanes back towards the grille. Leave the registration pad clear.
+      const roll=chin.map(([a])=>f([a[0],a[1]-.004,a[2]+.014]));
+      B.band(air,chin.map(([a])=>f(a)),roll);
+      B.band(grille,roll,chin.map(([,b])=>f(b)));
+      for(let j=0;j<5;j++){
+        const y=.166+j*.026;
+        const rail=series(6,u=>[lerp(.206,.369-.019*j,u),y,.014]);
+        strip(trim,f,rail,rail.map(([x,y,d])=>[x,y-.009,d+.009]));
+        strip(air,f,rail.map(([x,y,d])=>[x,y-.009,d+.009]),rail.map(([x,y,d])=>[x,y-.012,d+.009]));
+      }
+    }
 
     // Side radiator: top edge seats just under the horizontal white light.
     // Three depth breaks (polished surround, inner wall, radiator) let the
@@ -57,7 +70,12 @@ G.WBRevAero=function({B,lite,both,paint,trim,ink,optic,grille,air,satin,lerp,ser
     if(lite)strip(trim,f,outer,inner);
     else{
       strip(trim,f,outer,bead);
-      strip(grille,f,bead,inner);
+      // The rolled edge catches the sky, leaving the core in shade.
+      const rolled=bead.map(([x,y,d],i)=>[
+        lerp(x,inner[i][0],.18),lerp(y,inner[i][1],.18),d+.002
+      ]);
+      strip(air,f,bead,rolled);
+      strip(trim,f,rolled,inner);
     }
     // A continuous dark reveal backs the narrow gap between the lamp
     // and the vane at glancing angles. Its inside shoulder sits below the bonnet.
@@ -76,7 +94,7 @@ G.WBRevAero=function({B,lite,both,paint,trim,ink,optic,grille,air,satin,lerp,ser
       for(let j=0;j<10;j++){
         const v=j/9,y=.177+.0138*j,xR=.763+.022*Math.sin(v*Math.PI)-.032*v;
         const row=series(4,u=>[lerp(.564+.006*v,xR,u),y,.009-.013*u]);
-        strip(ink,f,row.map(([x,y,d])=>[x,y+.002,d]),row.map(([x,y,d])=>[x,y,d+.002]));
+        strip(air,f,row.map(([x,y,d])=>[x,y+.004,d]),row.map(([x,y,d])=>[x,y,d+.004]));
       }
       bar(ink,f,[.65,.166,.007],[.65,.314,.007],.005,5);
       const pod=[[.382,.302,.007],[.433,.304,.012],[.556,.306,.011],

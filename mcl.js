@@ -294,7 +294,12 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       const crowning=frontTop(s,u)[1]-frontTop(s,0)[1];
       const skin=curve(rules.crown,z)+crowning*(1-sm(.07,.96,t))-.019*u*u*sm(.22,1,t);
       const dy=q[1]-(curve(rules.crown,q[2])-.019*u*u);
-      const pressing=.014*bell(u,.848,.124)*sin(PI*t)**1.25+.007*bell(u,.16,.40)*sin(PI*t)**1.36;
+      // Mirror a level tangent at the centreline. Sweep the low channel
+      // towards the two bonnet inlets and ease it out before the cut edge.
+      const sweep=.425+.188*ease(t),span=sin(PI*t);
+      const channel=bell(u,sweep,.131)*sm(.08,.28,u)*sm(.686,.545,u);
+      const pressing=.014*bell(u,.848,.124)*span**1.25+
+        .008*bell(u,0,.435)*span**1.36-.010*channel*span*span;
       return [x,skin+dy*sm(.28,1,t)+pressing,z]
     };
     const currentSections={...sections,hood};

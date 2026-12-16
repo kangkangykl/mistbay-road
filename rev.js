@@ -240,7 +240,11 @@ const canopySections=new WeakMap();
       const t=clamp((z-Z0)/(ZB-Z0)), x=u*xw(z),p0=frontRow(s,u*X), center=cps(HC,z);
       const wing=.34*u*u+.66*sm(.556,1,u),cap=capY(z),knee=.386+.17*t;
       const crown=.012*bell(u,.881,.159)*bell(z,-1.46,.47)*sm(1,.912,u),
-        press=.0042*bell(u,knee,.139)*sin(PI*t);
+        // The diagonal rib has a rolled crest and a separate negative
+        // return towards the wheel. Fade to zero at all four panel joins.
+        envelope=sin(PI*t)**2*sm(0,.21,u)*sm(.854,.738,u),
+        press=.0042*bell(u,knee,.139)*sin(PI*t)+
+          envelope*(.010*bell(u,knee,.078)-.007*bell(u,knee+.134,.099));
       const body=center+(cap-center)*wing+crown+press;
       const former=.391+(.558-.391)*wing+.012*bell(u,.881,.159)*bell(Z0,-1.46,.47)*sm(1,.912,u);
       return [s*x,body+(p0[1]-former)*(1-sm(0,.72,t))+d,
@@ -292,11 +296,14 @@ const canopySections=new WeakMap();
       B.orb(drl,...face(j[0],j[1],-.0146),.0095,.0097,.004,N(6,12));
       if(!lite){
         for(let k=0;k<2;k++){
-          const x=.649+.105*k,baseY=lerp(lo(x),up(x),.47),
-            ring=(r,d)=>series(15,t=>face(x+.035*r*cos(2*PI*t),baseY+.010*r*sin(2*PI*t),d));
-          B.rows(grille,[ring(1,.014),ring(.89,.006),ring(.72,.003)]);
-          B.rows(optic,[ring(.72,.003),ring(.51,.002),ring(.045,0)]);
-          bead(satin,t=>face(x+.021*cos(.12+1.02*t),baseY+.007*sin(.12+1.02*t),-.0003),.0012,8,4);
+          const x=.628+.114*k,baseY=lerp(lo(x),up(x),.47),
+            ring=(r,d)=>series(21,t=>face(x+.042*r*cos(2*PI*t),baseY+.023*r*sin(2*PI*t),d));
+          // Recessed elliptical projectors above the Y-shaped signature.
+          B.rows(grille,[ring(1,.014),ring(.93,.003)]);
+          B.rows(satin,[ring(.93,.003),ring(.84,-.002),ring(.70,.002)]);
+          B.rows(optic,[ring(.70,.002),ring(.53,-.004),ring(.05,-.007)]);
+          B.rows(drl,[ring(.34,-.008),ring(.04,-.009)]);
+          bead(drl,t=>face(x+.032*cos(.42+2.3*t),baseY+.017*sin(.42+2.3*t),-.005),.0015,12,4);
         }
         B.pipe(trim,series(33,t=>{
           const z=lerp(-2.01,-1.249,t),u=lerp(.909,.814,t)+.015*sin(t*PI);

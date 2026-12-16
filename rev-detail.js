@@ -10,7 +10,7 @@ const sides=[-1,1];
 function wheelKit({W,p,w,s,e,lite,alloys,bright,ink,trim,caliper,satin,tyre,rotor,lathe,Batch,knuckle}){
   const front=e<0, n=lite?28:48, rim=front?.269:.278, disc=front?.205:.192;
   const x=(d,r,a)=>p(w+d,r,a),revolve=(mat,contour,seg=n)=>lathe(mat,contour.map(([d,r])=>[w+d,r]),seg);
-  alloys.color.setRGB(.012,.014,.018);alloys.metalness=.76;alloys.roughness=.164;alloys.envMapIntensity=.86;
+  alloys.color.setRGB(.028,.032,.039);alloys.metalness=.76;alloys.roughness=.21;alloys.envMapIntensity=.86;
   tyre.color.setRGB(.051,.054,.058);
   caliper.color.setHex(0xf79c00);caliper.roughness=.281;
   rotor.color.setRGB(.174,.183,.193);rotor.metalness=.49;rotor.roughness=.56;
@@ -33,7 +33,7 @@ function wheelKit({W,p,w,s,e,lite,alloys,bright,ink,trim,caliper,satin,tyre,roto
        'vec3 h=fract(vec3(f.xyx)*vec3(.1031,.1030,.0973)); h+=dot(h,h.yzx+33.33);',
        'float fleck=fract((h.x+h.y)*h.z)-.5;',
        'float grit=(.25*fleck+.064*sin(rr*2167.))*(1.-smoothstep(.0005,.0021,dd));',
-       'outgoingLight*=mix(.099,.298,ao)*(1.+grit);',
+       'outgoingLight*=mix(.099,.44,ao)*(1.+grit);',
        '#include <output_fragment>'].join('\n'));
     };
   }

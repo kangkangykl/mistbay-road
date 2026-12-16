@@ -9,19 +9,19 @@ const done=new WeakSet(),occlusion=new WeakMap(),clamp=x=>Math.max(0,Math.min(1,
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 function modify(m,key,op){
  const prev=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
- m.customProgramCacheKey=()=>k+'|mistbay-finish-4:'+key;
+ m.customProgramCacheKey=()=>k+'|mistbay-finish-5:'+key;
  m.onBeforeCompile=function(shader,renderer){prev.call(this,shader,renderer);op(shader)};
  m.needsUpdate=true;
 }
 function place(shader,token,code){const t='#include <'+token+'>';shader.fragmentShader=shader.fragmentShader.replace(t,code+'\n'+t)}
 function paint(m,model,lite){
  const lt=model==='mcl';
- m.metalness=lite?(lt?.34:.425):(lt?.438:.428);
- m.roughness=lite?(lt?.229:.214):(lt?.196:.191);
+ m.metalness=lite?(lt?.34:.425):(lt?.39:.49);
+ m.roughness=lite?(lt?.229:.214):(lt?.235:.217);
  if(lite)return;
  // Pearl/aluminium pigment carries the broad lobe; the untinted varnish
  // catches real tree, kerb and building highlights with a narrower lobe.
- m.clearcoat=.93;m.clearcoatRoughness=lt?.065:.078;
+ m.clearcoat=1;m.clearcoatRoughness=lt?.091:.085;
  m.specularIntensity=lt?1:.97;
  modify(m,model,sh=>{
   if(sh.uniforms.wbFinish)sh.uniforms.wbFinish.value.set(lt?.290:.241,lt?.80:.66,lt?.050:.036);
@@ -47,7 +47,14 @@ function paint(m,model,lite){
    // Diffuse pigment stays under the clearcoat; yellow never tints the sun.
    float mfYellow=smoothstep(.16,.46,diffuse.g-diffuse.b)*smoothstep(.20,.60,diffuse.r-diffuse.b);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.995,.875,.550),${lt?'0.':'mfYellow'});
-   diffuseColor.rgb*=.94+.046*mfRoll;
+   // Pigment darkens obliquely under the wider metallic base lobe.
+   // Only neutral pearl paint shifts cool. Keep the varnish untinted.
+   float mfGrazing = 1. - clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+   float mfFlop = mfGrazing*mfGrazing;
+   float mfPearl = ${lt?'smoothstep(.42,.77,min(diffuse.r,min(diffuse.g,diffuse.b)))':'0.'};
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.953,1.),mfPearl*mfFlop);
+   diffuseColor.rgb*=(.91+.09*mfRoll)*(1.-.29*mfFlop);
+   roughnessFactor+=.022*mfFlop;
    roughnessFactor+=.018*(1.-mfRoll)-.009*(1.-wbFace);
   `);
   if(sh.fragmentShader.includes('vec3 totalDiffuse = reflectedLight.directDiffuse')){
@@ -115,12 +122,12 @@ function carbon(m,recipe){
       float mfWeave=1.-smoothstep(.16,.92,abs(dot(normal,normalize(vViewPosition))));
       outgoingLight=totalDiffuse+reflectedLight.directSpecular*(.09+.19*mfWeave)+
         
-        reflectedLight.indirectSpecular*(.46+.23*mfWeave);
+        reflectedLight.indirectSpecular*(.32+.30*mfWeave);
       // The stock analytical fallback sky has a high-range solar disc.
       // Model the rough dry-resin saturation with a soft highlight shoulder
       // instead of allowing this local carbon to turn white under that disc.
       float mfLuma=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
-      float mfShoulder=mix(.074,.132,smoothstep(.13,.46,wbCF.y));
+      float mfShoulder=mix(.038,.095,smoothstep(.13,.46,wbCF.y));
       
       outgoingLight/=1.+mfLuma/mfShoulder;
       float mfGrey=dot(outgoingLight,vec3(.20,.71,.09));

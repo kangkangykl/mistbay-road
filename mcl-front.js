@@ -89,6 +89,8 @@ G.WBMclFront=function(ctx){
     // Soft single crown with a raised pressed fender behind each light.
     q[1]+=.018*(1-.48*u)*sin(pi*t)**1.24+.010*sm(.60,0,u)*sin(pi*t)**1.44;
     q[1]+=.014*sin(pi*t)**1.8*sm(.52,.859,u)*sm(1,.879,u);
+    // A shallow valley beside the wing fades with zero slope at both joins.
+    if(!lite)q[1]-=.009*sin(pi*t)**2*Math.exp(-(((u-.53-.09*t)/.102)**2));
     return q;
   };
   // Tangent-controlled blending: a compact trim-free nose radius.
@@ -129,21 +131,24 @@ G.WBMclFront=function(ctx){
     const bladeY=u=>{
       const t=(u-.549)/.387;return lerp(btm(u),top(u),.410+.157*sm(0,1,t))+.004*cos(pi*t);
     };
-    const w=t=>.0097*sm(0,.082,t)*sm(1,.93,t);
+    const w=t=>(lite?.0097:.013)*sm(0,.082,t)*sm(1,.93,t);
     ribbon(lacquer,s,bladeU,bladeY,t=>.029*sm(0,.041,t)*sm(1,.947,t),.029,3);
     ribbon(polished,s,bladeU,bladeY,t=>.016*sm(0,.05,t)*sm(1,.953,t),.020,3);
     ribbon(drl,s,bladeU,u=>bladeY(u)-.0035,w,.015,3);
     if(!lite){
-      const a=.811,b=.938;
-      const rail=lin(a,b,26),f=u=>lerp(btm(u),top(u),.825);
-      ribbon(lacquer,s,lin(.713,.948,32),u=>lerp(btm(u),top(u),.813),t=>.046*sin(pi*t)**.55,.043,3);
-      ribbon(polished,s,rail,f,t=>.026*sin(pi*t)**.61,.039,4);
+      // Recessed projector cups follow the swept fascia. The reflective
+      // annulus and tinted convex centre share the original material batches.
+      const a=.655,b=.902,f=u=>lerp(btm(u),top(u),.747);
+      ribbon(lacquer,s,lin(.600,.944,32),f,t=>.069*sin(pi*t)**.55,.042,3);
       for(let j=0;j<5;j++){
-        const u=a+((b-a)/5)*(.52+j),q=face(s,u,f(u),.037);
-        B.orb(lacquer,...offset(q,0,0,.006),.011,.010,.006,12);
-        B.orb(bright,...offset(q,0,0,-.002),.0078,.0063,.0038,10);
-        B.orb(polished,...offset(q,.001*s,.003,-.0055),.0033,.002,.0017,8);
+        const u=a+(b-a)*(j+.5)/5,y=f(u),r=.019+.002*sin(pi*j/4);
+        const arc=(scale,d)=>series(17,t=>face(s,u+scale*r*cos(t*tau)/X,y+scale*r*sin(t*tau),d));
+        B.rows(enamel,[arc(1.08,.043),arc(1,.020)]);
+        B.rows(polished,[arc(1,.020),arc(.81,.017),arc(.63,.024)]);
+        B.rows(optic,[arc(.63,.024),arc(.46,.018),arc(.001,.015)]);
+        B.rows(drl,[arc(.35,.014),arc(.001,.013)]);
       }
+      ribbon(enamel,s,lin(.572,.934,25),u=>lerp(btm(u),top(u),.14),t=>.012*sin(pi*t),.047);
       for(let i=1;i<8;i++){
         const u=.544+.0461*i,y=bladeY(u),q=face(s,u,y,.0166);
         B.pipe(polished,[offset(q,-.009*s,.013,0),offset(q,.003*s,.012,-.001),offset(q,.012*s,.004,-.0005)],.00145,4);
@@ -232,7 +237,12 @@ G.WBMclFront=function(ctx){
       return [offset(a,0,-.007,0),a,offset(lerp3(a,b,.38),0,.012,0),b,c,offset(c,0,-.017,.006),offset(a,0,-.015,0)];
     }));
     if(!lite){
-      B.pipe(lacquer,ribs.map(t=>face(s,lerp(.324,.614,t),.149+.205*(1-t)**1.72,.027-.019*t)),.0026,5);
+      B.pipe(enamel,ribs.map(t=>face(s,lerp(.324,.614,t),.149+.205*(1-t)**1.72,.025-.019*t)),.004,5);
+      // Folded inner guide vane, recessed behind the painted bumper.
+      B.rows(enamel,series(12,t=>{
+        const u=.754-.083*t*t;
+        return [interior(u-.012,t,.090),interior(u,t,.046),interior(u+.008,t,.052),interior(u+.037,t,.134)];
+      }));
     }
     const gate=union(lin(0,1,N(13,32)),[.838,.933,1]);
     B.rows(carbon,gate.map(u=>series(N(4,8),t=>shoe(s,u,t))));
