@@ -94,7 +94,7 @@
     function local(x,y,z,yaw=0){return {x,y,z,yaw};}
     function move(p,d,h=0,f=0,yaw=0){return local(...xyz(p,d,h,f),p.yaw+yaw);}
     const world=new T.Group();world.name=track.title;scene.add(world);
-    const dynamic=[], timers=[],follow=[], animate=[];
+    const dynamic=[], timers=[],follow=[], animate=[], campusLOD=[];
     function add(geometry,material,shadows=0,limit=0){
       const m=new T.Mesh(geometry,material);m.receiveShadow=shadows>0;m.castShadow=shadows===2;
       world.add(m);
@@ -1207,7 +1207,7 @@
       for(let b of trees.values())b.emit(leaves,2,isSea?349:502);
     }
     if(spec){
-      spec.paint({T,distance:(x,z)=>distRoad(x,z,1)[0],scene:world,renderer,track,at,L,terrain,plant,rand,rnd,noise,add,local,move,xyz,point,canvas,texture,Batch,solid,mat,stone,beam,cylinder,col,animate,cutStone,hash});
+      spec.paint({T,distance:(x,z)=>distRoad(x,z,1)[0],scene:world,renderer,track,at,L,terrain,plant,rand,rnd,noise,add,local,move,xyz,point,canvas,texture,Batch,solid,mat,stone,beam,cylinder,col,animate,cutStone,hash,detailLOD:(fn)=>{if(typeof fn==='function')campusLOD.push(fn)}});
       groveFX?.bank(trees,SapBatch,terrain,(x,z)=>distRoad(x,z,1)[0],waterEdge);
       for(let b of trees.values())b.emit(leaves,2,425);
     }else gardens();
@@ -1218,11 +1218,13 @@
       const cam=ctx.camera;if(!cam)return;
       for(let obj of follow)obj.position.copy(cam.position);
       for(let timer of timers)timer.value=ctx.clock||0;for(let update of animate)update(ctx.clock||0,cam);
-      if(advanceScenery){advanceScenery(ctx,cam);return}
-      for(let [m,b,limit,casts] of dynamic){
+      if(advanceScenery)advanceScenery(ctx,cam);
+      else for(let [m,b,limit,casts] of dynamic){
         const d=b.center.distanceTo(cam.position)-b.radius;
         m.visible=!limit||d<limit;if(casts)m.castShadow=d<87;
       }
+      // Single campus-only compositing stage, after ordinary distance culling.
+      for(const fn of campusLOD)fn(ctx,cam);
     }
     track.update=tick;
   }

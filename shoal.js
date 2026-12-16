@@ -61,6 +61,12 @@ void main() {
   float shore=margin(d);
   float shoal=smoothstep(-14.,-.6,shore);
   vec3 bottom=mix(deepWater*vec3(.75,1.15,1.06),vec3(.25,.52,.43),shoal);
+  // Waterline-scale variations reuse the sampled wave field. Calm warm
+  // shallows under the bank, neutral high spots out on the water.
+  float closeBank=(1.-smoothstep(24.,104.,depth))*shoal;
+  float breakUp=clamp(.57+1.18*swell.x+.62*riff.y,.0,1.);
+  float tuck=smoothstep(-4.5,-.18,shore);
+  bottom=mix(bottom,bottom*vec3(.78,.76,.69),closeBank*tuck*(.32+.38*breakUp));
   // Strong sky reflection at grazing angles. Bank colour stays visible
   // at steeper angles; the transition follows the perturbed water normal.
   float edge=r*r;
@@ -75,7 +81,10 @@ void main() {
   float occlusion=smoothstep(-5.,3.,hedge)*(.58+.25*r);
   vec3 tree=mix(vec3(.115,.205,.195),vec3(.38,.45,.29),.48+drift.y+riff.y*.41);
   c=mix(c,tree,occlusion*(.75+.21*swell.y));
+  // Keep near-bank bows and tree-shadows readable without drawing a
+  // second scene or baking a fake reflection stripe.
   c*=1.-.14*smoothstep(-4.7,1.7,shore);
+  c*=1.-.10*closeBank*occlusion*(1.-breakUp);
   // Mirror of the bowed footbridge. A first hit refines its height.
   float h=3.26+4.53*cos(clamp((d.x-366.)*.017671,-1.57,1.57));
   vec2 br=d+reach*(h-.28);
@@ -113,7 +122,11 @@ void main() {
   }
   float flash=max(.0,dot(reflect(-v,n),solar));
   c+=waterKey*(.26*pow(flash,30.)+1.62*pow(flash,361.))*(1.-.8*occlusion);
-  c+=vec3(.98,.90,.69)*.072*smoothstep(.20,.41,swell.y*.52+riff.x*.86+drift.x*.27);
+  float ridge=smoothstep(.20,.41,swell.y*.52+riff.x*.86+drift.x*.27);
+  c+=vec3(.98,.90,.69)*.072*ridge;
+  // Broken small glints along the water only, not a uniform border.
+  // WaterKey also carries the existing night/snow attenuation.
+  c+=waterKey*(.052*closeBank*ridge*(1.-occlusion)*smoothstep(.32,.7,facing));
   vec2 rp=xz-vec2(352.,476.);
   if(dot(rp,rp)<289.) {
    float turn=.055*time;
@@ -202,7 +215,8 @@ function dress(c){
   const l=at(6.52,3.74,a);cylinder(jetty,local(...l),.148,.21,.36,0xac5322,6);
  }
  disk(Y+8.43,.39,.44,.26,ebon);disk(Y+8.69,.38,.12,.78,rim);disk(Y+9.45,.12,.015,.47,tile);
- place(jetty,'六角亭与栈桥',475,2);
+ const legacyJetty=place(jetty,'六角亭与栈桥',475,2);
+ root.WBCampusLake1217?.dress(c,legacyJetty);
 
  // Trace the triangulated land mesh rather than a theoretical oval. This keeps
  // the toes of the reeds at the actual waterline, including the little inlets.

@@ -715,7 +715,7 @@
    }
    g.face(V(-1,1,1),V(1,1,1),V(1,-1,1),V(-1,-1,1),0x697984);
   }
-  function library(){
+  function library(detailContext){
    // Clock court, NUIST. Original procedural model, fixed to the old site axis.
    const p=P(586,488),a=group(p),g=group(p,2),pane=new Batch(),dial=new Batch(),tile=new Batch();
    const limestone=0xc9c4b7,cap=0xe0dbcc,sand=0xafa793,mortar=0x8f8372,slate=0x283f60,ink=0x15293b,brass=0xb78c46,lamp=0xffd377;
@@ -950,6 +950,7 @@
    roundel(g,t,0,62.28,0,.068,.007,.2,lamp,6);
    coated(c,dial,.45,704,'四面钟');
    light.emit(mat({emissive:0xe1a542,emissiveIntensity:.48}),0,530).name='图书馆 · 铜檐导光槽';
+   root.WBCampusLibrary1217?.dress(detailContext,p);
   }
   function field(x,z,w,h,labelText,yaw=0){
    const p=P(x,z,base+.103,yaw),a=group(p),g=group(p,2),r=w/2,l=(h-w)/2;
@@ -1020,7 +1021,7 @@
     }
    }
   }
-  library();field(708,471,56,103,'风云操场',-.08);field(211,619,73,136,'西苑操场',.17);field(1347,229,52,108,'东苑操场',.13);lakeScene();
+  library(c);field(708,471,56,103,'风云操场',-.08);field(211,619,73,136,'西苑操场',.17);field(1347,229,52,108,'东苑操场',.13);lakeScene();
   function extras(){
    const p=P(820,471),a=group(p);building(p,67,31,4,clay);ground(p,83,66,0xb6b5a5);
    B(a,p,0,0,-17,63,14,2,glass);for(let j=-7;j<=7;j++)B(a,p,j*4,0,-19,.71,13,2.22,ivory);B(a,p,0,13,-19,64,2.24,6.3,ivory);

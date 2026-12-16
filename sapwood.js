@@ -353,6 +353,12 @@
   }
   const TONES=campus?[0xe4ffdb,0xffebb6,0xfff9e5,0xeaffc2]:coast?[0xc1edd2,0xe9dc9c,0xd2f1c5,0xa8dbbd]:ridge?[0xe6ffe2,0xffc493,0xedebb4,0xffe7ad]:[0xcceac7,0xf8ce89,0xf5efbd,0xe7db93];
   const boons=[0xd6e4de,0xffcc99,0xf9f8dd,0xe1da85];
+  // Two connected roadside approaches plus the existing lake bank.
+  // Positions, grid IDs, LOD distance and the route's RNG stream are unchanged.
+  const passage=(x,z)=>campus&&(
+   (x>269&&x<496&&z>386&&z<664) ||
+   (x>=466&&x<737&&(z>351&&z<425||z>518&&z<642))
+  );
   function plant(g,x,y,z,h,type,near,a,w,tint,b){
    const seed=hash(x,z),R=prng(seed);
    if(type===3){
@@ -371,7 +377,9 @@
    const spread=.86+.29*((seed>>>7)&255)/255;
    const lean=((seed>>>15&255)/255-.5);
    b*=.89+.21*((seed>>>23)&255)/255;
-   const shade=type===1?((seed&31)<10?0xffcc93:0xffecc4):((seed&63)<12?boons:TONES)[type];
+   const bankway=near&&h>=6.8&&type!==0&&passage(x,z);
+   const shade=bankway?(type===1?((seed&3)?0xffe4b0:0xe7d8ab):((seed&7)<3?0xd6e8b1:0xd4e6cb)):
+    type===1?((seed&31)<10?0xffcc93:0xffecc4):((seed&63)<12?boons:TONES)[type];
    // Some street-side campus trees are authored as one central tree
    // and three fork calls into plant(). Those forks are sprays, not miniature
    // free-floating trees. Preserve the original shadow roots and branch tips.
@@ -431,10 +439,20 @@
     // Paired sprays share their leader, so a grazing angle cannot project
     // the thin edge of one panel beyond its partner as an upright foil.
     const reach=(R()-.5)*half*.47,outset=(.16-R()*.25)*half;
-    spray(g,px,py-.079*h,pz,span,height,t+PI/2,
-     reach,-outset,tile,shade,.34*light,1.16*light);
-    spray(g,px,py-.079*h,pz,span*.87,height,t,
-     outset,reach,tile,shade,.39*light,1.22*light)
+    const body=bankway?.89:1.;
+    spray(g,px,py-.079*h,pz,span*body,height,t+PI/2,
+     reach,-outset,tile,shade,(bankway?.45:.34)*light,1.16*light);
+    spray(g,px,py-.079*h,pz,span*.87*body,height,t,
+     outset,reach,tile,shade,(bankway?.48:.39)*light,1.22*light);
+    if(bankway&&j!==1){
+     // Tiny two-sided tips at two outer boughs, not another full crown.
+     // Each shares the current tile, batch and LOD; no alpha blending.
+     const f=t+.38*((seed>>>18&1)?1:-1), px2=px+cos(f)*span*.46,pz2=pz+sin(f)*span*.46;
+     const py2=py+h*(.10+(seed>>>21&3)*.012);
+     branch(g,[px,py,pz],[px2,py2+.07*h,pz2],h*.003,h*.0014,f+PI/2,bark);
+     spray(g,px2,py2,pz2,span*.39,height*.59,t+.73,-outset*.64,reach*.56,
+      tile,(seed>>>13&1)?shade:(type===1?0xffd49c:0xe3efbc),.58*light,1.18*light);
+    }
    }
    const top=h*(.49+.12*R()),bend=(R()-.5+lean)*half*.68,twist=(R()-.48)*half*.61;
    for(let j=0;j<2;j++){
@@ -457,22 +475,23 @@
        tip=[crown[0]+reach*dx,y+height,crown[2]+reach*dz];
     stem(g,crown,fork,h*.0128,h*.008,t,trunk,4);
     stem(g,fork,tip,h*.008,h*.003,t,trunk,3);
-    const tint=j%2?0xf2ffbe:0xe4fbb3;
+    // Awake foliage is sage in shade, with a restrained yellow-green rim.
+    const tint=[0xd2e8a3,0xe6efb1,0xd7ebbc,0xd0e3a7,0xe4ebaf][j];
     for(let n=0;n<2;n++){
-     spray(g,tip[0],tip[1]-.122*h,tip[2],h*(.19+.062*R()),h*(.26+R()*.09),
-      t+n*1.6,.042*h,.077*h,4,tint,.59,1.59);
+     spray(g,tip[0],tip[1]-.122*h,tip[2],h*(.17+.062*R()),h*(.27+R()*.09),
+      t+n*1.6,.042*h,.077*h,4,tint,.62,1.44);
     }
     for(let n=-1;n<2;n++){
      const u=t+n*.54,drop=min(height-1.16,h*(.36+.38*R()));
      const lip=h*(.054+R()*.119);
      const width=h*(.079+R()*.07);
      const X=tip[0]+cos(u)*lip+n*.053*h*dz,Z=tip[2]+sin(u)*lip-n*.053*h*dx;
-     spray(g,X,tip[1]-drop,Z,width,drop+.56,u+1.57,
-       (R()-.52)*.073*h,lip*.77,7,tint,.73+.31*R(),1.4+.21*R())
+     spray(g,X,tip[1]-drop,Z,width*(n===0?.86:.74),drop+.56,u+1.57,
+       (R()-.52)*.073*h,lip*.77,7,tint,.69+.31*R(),1.27+.21*R())
     }
    }
    for(let j=0;j<3;j++)spray(g,crown[0],y+h*.59,crown[2],h*.281,h*.47,
-    a+j*PI/3,.042*h,.08*h,4,0xf3fcd8,.88,1.45);
+    a+j*PI/3,.042*h,.08*h,4,0xe7eecb,.78,1.29);
   }
   // Hero trees along the bank, not in the lake or on the road. Open the
   // southerly, bridge and tower sight lines instead of surrounding the water.
