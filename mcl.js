@@ -54,17 +54,18 @@ const side=(s,z,v,d=0)=>{
  if(abs(z-F)<1e-11)return lift(frontSide(s,v),s*d);
  if(abs(z-A)<1e-11)return lift(tailSide(s,v),s*d);
  const wy=yb(z),y0=archFloor(z),y=mix(y0,wy,v);
- // White body tool follows a low swept basin from the front arch and
- // rounds into the rear haunch above a genuinely inset door mouth.
- const front=sm(-1.01,-.57,z),aft=sm(.981,.522,z),depth=front*aft,
-  valley=.361+.121*sm(-.59,.73,z)-.052*bell(z,-.414,.414),
-  depression=depth*(.119+.043*sm(-.55,.45,z))*bell(y,valley,.169),
-  turned=depth*.059*bell(y,valley+.107,.072),
-  arch=bell(z,-1.435,.297),rear=bell(z,1.173,.391),
-  crest=(.014+.067*arch+.051*rear)*(sin(PI*v)**.83)+.025*depth*bell(y,valley+.223,.077);
- const lower=(.046+.031*sm(.320,.61,z))*(1-v)**2;
+ // A single shoulder rolls down onto the door. Its waist follows the
+ // rising sill and fades away over the rear axle rather than sinking in.
+ const depth=sm(-.955,-.404,z)*sm(1.013,.413,z),
+  valley=.348+.118*sm(-.38,.87,z)+.113*sm(-.42,-.91,z),
+  depression=depth*.046*bell(y,valley,.176),
+  turned=depth*.006*bell(y,valley+.048,.115),
+  arch=bell(z,-1.435,.297),rear=bell(z,1.244,.492),
+  crest=(.031+.049*arch+.030*rear)*sin(PI*v)**.88+
+    depth*(.023*bell(y,.665+.092*sm(-.23,.73,z),.151)+.024*bell(y,valley-.14,.074))*sin(PI*v);
+ const lower=(.042+.023*sm(.320,.61,z))*(1-v)**2;
  const prow=sm(-1.69,F,z),cap=sm(1.872,A,z),sw=1-max(prow,cap);
- const offset=(crest-lower-depression-turned)*sw;
+ const offset=(crest-lower-(depression+turned)*sm(.0,.15,v)*sm(1,.87,v))*sw;
  const boundaryOffset=prow*(.049*sin(PI*v)-.028*(1-v)**2) +cap*(.032*sin(PI*v)-.103*(1-v)**2);
  return [s*(width(z)+offset+boundaryOffset+d),y,z-.040*cap*(1-v)**1.65]
 };
@@ -89,9 +90,6 @@ const waist=(s,z)=>[s*curve(rules.waistX,z),curve(rules.waistY,z),z];
 const sections={frontTop,frontSide,boundary:frontTop,tailTop,tailSide,tailFace,screen,roof,rear,waist,side,width,yb,archFloor};
 const canopies=new WeakMap(),wingRigs=new WeakMap();
 const patch=(B,m,f,r=24,c=16)=>B.grid(m,c,r,(u,v)=>f(v,u));
-const portKnots=[[.475,.202,.224],[.522,.205,.323],[.591,.217,.444],[.647,.226,.551],[.719,.249,.668],[.783,.298,.759],[.844,.389,.811],[.886,.508,.801],[.909,.676,.709]];
-const port0=portKnots[0][0],port1=portKnots.at(-1)[0],pb=portKnots.map(([x,y])=>[x,y]),pt=portKnots.map(([x,y,z])=>[x,z]);
-const aperture=(s,z,u,d=0)=>side(s,z,mix(curve(pb,z),curve(pt,z),u),d);
 function trimMaterial(ctx){
  const {lite,trim,finish}=ctx;
  if(lite)return trim;
@@ -128,7 +126,7 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
   animate(shell,actor,dt,view){
     const w=wingRigs.get(shell);if(!w||dt<=0)return;
     const speed=abs(actor.speed||0),brake=sat(actor.brake||0),down=sm(12,48,speed),airbrake=sm(.13,.84,brake)*sm(9,27,speed);
-    const dest=-.035-.048*down-.242*airbrake;
+    const dest=-.104*down-.295*airbrake;
     w.rotation.x=mix(w.rotation.x,dest,1-Math.exp(-min(.064,dt)*7.2));
   },
   details(ctx){
@@ -167,58 +165,32 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
         if(sh.uniforms.wbFinish)sh.uniforms.wbFinish.value.set(.178,.82,.052);
       };
     }
-    const zBase=Array.from(new Set([...seq(F,A,n(37,86)),F,A,-.996,1.483,port0,port1,
+    const zBase=Array.from(new Set([...seq(F,A,n(37,86)),F,A,-.996,1.483,
        ...seq(0,.20,n(6,12)).map(t=>mix(F,-.996,t)),
        ...seq(.20,.552,n(7,10)).map(t=>mix(F,-.996,t)),
        ...seq(.552,1,n(9,16)).map(t=>mix(F,-.996,t)),
-       ...rules.width.map(p=>p[0]),...portKnots.map(p=>p[0]),
+       ...rules.width.map(p=>p[0]),...seq(-.931,-.468,n(6,14)),
        ...[-1,1].flatMap(s=>seq(-PI/2,PI/2,n(13,31)).map(t=>s*1.35+(s<0?.392:.404)*sin(t))),
        ...[-1,1].flatMap(s=>[-1,1].map(d=>s*1.35+d*(s<0?.458:.47)))
     ])).filter(z=>z>=F&&z<=A).sort((a,b)=>a-b).filter((z,i,a)=>i===0||z-a[i-1]>1e-7);
     const zs=(a,b)=>[a,...zBase.filter(z=>z>a&&z<b),b];
-    const vs=n(6,13),rod=n(4,6);
+    const vs=n(7,17),rod=n(4,6);
     for(const s of both){
       // Flank is a real thin shell. It ends above the true tyre radius
       // instead of painting a fake wheel circle on a slab.
       const row=(z,v0=0,v1=1)=>points(vs,u=>side(s,z,mix(v0,v1,u)));
-      B.rows(paint,zs(F,port0).map(z=>row(z)));
-      B.rows(paint,zs(port1,A).map(z=>row(z)));
-      const mid=zs(port0,port1),mesh=(k)=>mid.map(z=>points(vs,u=>{
-         const a=curve(pb,z),b=curve(pt,z);
-         return k?side(s,z,mix(b,1,u)):side(s,z,a*u)
-      }));
-      B.rows(paint,mesh(0));B.rows(paint,mesh(1));
-      // Inset perimeter, returned leather-black throat and slanting fins;
-      // the curved pearl-white side fairing has genuine depth.
-      const outline=[...mid.map(z=>[z,0]),...points(6,u=>[port1,u]).slice(1),
-        ...mid.slice(0,-1).reverse().map(z=>[z,1]),...points(6,u=>[port0,1-u]).slice(1)];
-      const mx=.781;
-      const ring=(press,yr,zr)=>outline.map(([z,u])=>aperture(s,mix(z,mx,zr),mix(u,.54,yr),-press*(.50+.50*sm(port0,.777,z))));
-      const border=ring(0,0,0),lead=ring(.013,.046,.033),
-        outer=ring(.040,.115,.094),throat=ring(.128,.209,.156);
-      // Unbroken white leading lip and dark rear throat. From the front the
-      // press line hides most of the duct; its carve remains visible from aft.
-      B.band(paint,border,lead);B.band(paint,lead,outer);
-      B.band(ink,outer,throat);
-      B.grid(air,n(9,18),3,(u,v)=>{
-        const z=mix(port0+.020,port1-.015,u);
-        return lift(aperture(s,z,v,-.155),0,0,.006)
+      B.rows(paint,zs(F,A).map(z=>row(z)));
+      // The narrow forward-facing slot is behind the front wheel.
+      // Both lips follow the door pressing so the duct tapers flush aft.
+      const scoop=points(n(10,27),t=>{
+        const z=-.895+.441*t, y=.675-.303*t-.032*sin(PI*t),h=sin(PI*t)**1.18;
+        const at=(dy,out)=>side(s,z,sat((y+dy-archFloor(z))/(yb(z)-archFloor(z))),out);
+        return [at(.008*h,.003),at(-.006*h,.012*h+.003),
+          at(-.038*h,.043*h+.003),at(-.060*h,.047*h+.003),at(-.146*h,.001)];
       });
-      B.band(ink,throat,throat.map(q=>lift(q,-s*.068,0,.018)));
-      // Two rolled scuppers follow the swept door aperture rather than sitting
-      // as dark rectangles above the outside body profile.
-      for(const j of [0,1]){
-        const blade=(u,v)=>{
-          const z=mix(.553+j*.066,.713+j*.090,u)+.030*sin(PI*u)+.090*v-.032*sin(PI*v);
-          const lo=curve(pb,z),hi=curve(pt,z),a=mix(.118,.895,u);
-          return lift(side(s,z,mix(lo,hi,a),-.043-.095*v),
-            s*.025*sin(PI*v)*sin(PI*u),-.030*v,.000)
-        };
-        const ribs=points(n(8,19),t=>[blade(t,0),blade(t,.20),blade(t,.50),blade(t,.80),blade(t,1)]);
-        B.rows(carbon,ribs);
-        const lip=ribs.map(r=>r[0]);B.band(trim,lip,lip.map(q=>lift(q,-s*.010,-.005,0)));
-        if(!lite)B.pipe(satin,lip.map(q=>lift(q,s*.0004,.0004,0)),.00125,4);
-      }
+      B.rows(carbon,scoop.map(r=>r.slice(0,3)));
+      B.rows(paint,scoop.map(r=>r.slice(2)));
+      if(!lite)B.pipe(trim,scoop.map(r=>r[2]),.00135,4);
       // Wheelarch return flanges and recessed tubs, independent of wheel spin.
       for(const a of [-1.35,1.35]){
         const r=a<0?.392:.404;
@@ -254,6 +226,23 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       });
       B.rows(carbon,skirt);B.panel(carbon,skirt[0]);B.panel(carbon,skirt.at(-1));
       if(!lite){
+        // The rising sill wraps over the low carbon channel ahead of the rear tyre.
+        const rocker=points(35,t=>{
+          const z=-.73+1.619*t, rise=sm(.08,.84,z), swell=sin(PI*t)**1.2;
+          const floor=archFloor(z), seam=.067+.115*rise;
+          const p=(h,x)=>side(s,z,sat(h/(yb(z)-floor)),x*swell+.002);
+          return [p(seam*1.06,.001),p(seam*.83,.036),p(seam*.57,.070),
+            p(seam*.43,.068),p(seam*.35,.048),p(.001,.041)];
+        });
+        B.rows(paint,rocker.map(row=>row.slice(0,4)));
+        // A carbon turn-in ahead of the rear wheel, below the door skin.
+        B.rows(carbon,rocker.map(row=>row.slice(3)));
+        B.rows(carbon,points(17,t=>{
+          const z=.146+.606*t,p=side(s,z,0),rise=.084*sin(PI*t)**1.35;
+          return [lift(p,s*.104,-.016,0),lift(p,s*.102,rise*.72,0),
+                  lift(p,s*.078,rise,0),lift(p,s*.006,rise*.86,0)];
+        }));
+        B.band(trim,rocker.map(row=>row[5]),rocker.map(row=>lift(row[5],-s*.055,-.016,0)));
         const handle=points(17,t=>{
           const z=.446+.124*t,y=.805+.026*t,h=archFloor(z);
           const p=side(s,z,sat((y-h)/(yb(z)-h)),.0052);
@@ -268,10 +257,8 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
         });
         B.pipe(ink,seam(-.925,-1.037,.04,.955),.0021,5);
         const trail=points(42,t=>{
-          const z=.368+.279*t-.046*sin(t*PI);
-          const q=side(s,z,mix(.015,.99,t),.0014);
-          if(z>port0&&z<port1&&q[1]>aperture(s,z,0)[1]&&q[1]<aperture(s,z,1)[1])return lift(q,-s*.094,0,0);
-          return q
+          const z=.084+.303*t-.012*sin(t*PI);
+          return side(s,z,mix(.015,.99,t),.0016)
         });
         B.pipe(ink,trail,.00165,5);
         const fuel=points(32,t=>{
@@ -314,7 +301,7 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
     const zwd=-.996,roofEnd=1.483;
     const deckSide=(s,z,u)=>{
       const a=waist(s,z),b=side(s,z,1);const q=blend(a,b,u);
-      const dh=.036*bell(z,1.235,.43)+.012*bell(z,-.95,.24);
+      const dh=.048*bell(z,1.315,.53)+.012*bell(z,-.95,.24);
       q[1]+=dh*sin(PI*u)+.008*sm(.53,1.05,z)*sin(PI*u)**2;
       return q
     };
@@ -394,11 +381,14 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       // secondary white fillet closes the side shoulder behind that point.
       const edgeR=tz=>rearDeck(s,tz,1);
       B.rows(paint,points(n(12,29),t=>tailUS.map(u=>rearDeck(s,t,u))));
-      const shoulder=seq(roofEnd,A,n(14,33)).map(z=>{
-        const t=(z-roofEnd)/(A-roofEnd),a=edgeR(t),b=side(s,z,1);
-        return points(n(6,10),u=>{
-          const p=blend(a,b,u);p[1]+=.044*sin(PI*u)*sm(0,.1,t)*sm(.83,.45,t);
-          if(t<1e-10)return deckSide(s,roofEnd,u);
+      // Share deck stations all the way to the wing. The first loft
+      // exactly matches the quarter behind the side window.
+      const shoulder=points(n(12,29),t=>{
+        const z=mix(roofEnd,A,t),a=edgeR(t),b=side(s,z,1);
+        return points(n(7,17),u=>{
+          const p=blend(a,b,u),start=deckSide(s,roofEnd,u);
+          const crown=start[1]-mix(waist(s,roofEnd)[1],yb(roofEnd),u);
+          p[1]+=crown*(1-t)**1.35;
           return p
         })
       });
@@ -488,21 +478,21 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
         B.rows(ink,r); if(!lite)B.pipe(air,r.map(v=>lift(v[2],0,.0008,0)),.0014,4);
       }
     }
-    const Wing=new T.Group();Wing.name='MCL • active airbrake';Wing.position.set(0,.959,1.982);
-    Wing.rotation.x=-.035;shell.add(Wing);wingRigs.set(shell,Wing);
-    const W=new Batch(Wing),wing={pivot:Wing.position.clone(),lowZ:1.723,highZ:2.322,lowY:.967,highY:1.152};
+    const Wing=new T.Group();Wing.name='MCL • active airbrake';Wing.position.set(0,.902,1.982);
+    Wing.rotation.x=0;shell.add(Wing);wingRigs.set(shell,Wing);
+    const W=new Batch(Wing),wing={pivot:Wing.position.clone(),lowZ:1.82,highZ:2.31,lowY:.866,highY:1.096};
     function wingChord(s,x,u,bottom){
-      const a=x/.977,round=a**8;
-      const lead=1.801-.047*sin(PI*a)+.105*a**2+.059*round;
-      const back=2.284+.047*sin(PI*a*.9)-.093*round-.028*sm(.008,.17,a);
+      const a=x/.913,round=a**8;
+      const lead=1.876-.056*sin(PI*a)**2+.111*round;
+      const back=2.252+.057*sm(.188,.247,a)-.164*round;
       const z=mix(lead,back,u);
-      const rise=.016+.091*sm(.09,.56,a)-.050*sm(.78,1,a);
-      const camber=.039*sin(PI*u)-.028*u-.014*sm(.9,1,u);
-      const y=rise+camber-(bottom?.012+.009*sin(PI*u):0);
+      const rise=.020+.035*sm(.10,.58,a)-.060*sm(.745,1,a);
+      const camber=.021*sin(PI*u)-.012*u+.008*sm(.85,1,u);
+      const y=rise+camber-(bottom?.006+.013*sin(PI*u):0);
       return [s*x,y,z-1.982]
     }
     for(const s of both){
-      const lanes=seq(0,.977,n(11,25)),cf=n(10,19);
+      const lanes=seq(0,.913,n(13,31)),cf=n(10,19);
       const top=lanes.map(x=>points(cf,t=>wingChord(s,x,t,false)));
       const under=lanes.map(x=>points(cf,t=>wingChord(s,x,t,true)));
       W.rows(paint,top);W.rows(carbon,under);
@@ -513,13 +503,13 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       // Twin sculpted cantilever supports with a rotating hinge and anchor.
       const sx=.43;
       const pole=(dx,k=0)=>[[sx-.061,.861,1.88],[sx-.082,.859,2.045],[sx+.045,.87,2.128],
-          [sx+.077,.924,2.044],[sx+.018,.993,1.978],[sx-.033,.985,1.983],[sx-.05,.902,1.887]]
+          [sx+.077,.887,2.044],[sx+.018,.92,1.978],[sx-.033,.917,1.983],[sx-.05,.875,1.887]]
         .map(([x,y,z])=>[s*(x+dx),y+k,z]);
       const a=pole(-.013),b=pole(.013);
       B.panel(carbon,a);B.panel(carbon,b);B.band(ink,close(a),close(b));
       // The fixed column ends in an axle. The moving blade carries a
       // full-depth clevis, so there is no levitating wing at any position.
-      B.orb(air,s*sx,.959,1.982,.041,.020,.024,n(8,15));
+      B.orb(air,s*sx,.902,1.982,.041,.020,.024,n(8,15));
       const lug=(dx)=>{
         const x=sx+dx,p=t=>lift(wingChord(s,x,t,true),0,.005,0);
         return [[s*x,-.019,-.021],[s*x,-.024,.004],[s*x,-.01,.026],[s*x,.019,.040],
@@ -528,16 +518,16 @@ registry.mcl={base:'rs',name:'MCL 765',plate:'765',ownPlate:true,fullShell:true,
       const inner=lug(-.021),outer=lug(.021);
       W.panel(carbon,inner);W.panel(carbon,outer);W.band(air,close(inner),close(outer));
       if(!lite){
-        B.orb(bright,s*(sx+.037),.959,1.982,.006,.009,.011,10);
+        B.orb(bright,s*(sx+.037),.902,1.982,.006,.009,.011,10);
         B.pipe(satin,[lift(a[3],0,.0015,0),lift(a[4],0,.0015,0)],.0017,4);
-        const rim=points(21,t=>{const a=t*TAU;return [s*(sx+.024),.959+.020*sin(a),1.982+.024*cos(a)]});
+        const rim=points(21,t=>{const a=t*TAU;return [s*(sx+.024),.902+.020*sin(a),1.982+.024*cos(a)]});
         B.pipe(trim,rim,.00165,4);
       }
     }
     // The front axle and tyre wells do not move. The last 52cm of the
-    // rear skin is shortened continuously approaching the valance, to
+    // rear skin is gently tapered approaching the valance, to
     // match the reference's compact overhang without folding sections.
-    const compact=z=>z-.114*sm(1.783,2.374,z);
+    const compact=z=>z-.058*sm(1.783,2.374,z);
     const warpRear=(batch,z0=0)=>{
       for(const {p,i} of batch.sets.values()){
         for(let j=2;j<p.length;j+=3)p[j]=compact(z0+p[j])-compact(z0);

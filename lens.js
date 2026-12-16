@@ -211,14 +211,14 @@ void main(){
  vec2 q=texture2D(field,p*.47+wind).gb;
  vec2 z=texture2D(field,p+q*.046+wind*1.4).gb;
  vec2 w=texture2D(field,p*1.94+z*.024+wind*1.67).gb;
- float mass=.41*q.x+.40*z.x+.19*w.x+.061*(z.y-.5);
+ float mass=.45*q.x+.37*z.x+.18*w.x+.083*(z.y-.5);
  float spread=smoothstep(.415,.583,mass+veil)*smoothstep(.019,.158,h);
  float edge=texture2D(field,p-.008*solar.xz+q*.046+wind*1.4).g-z.x;
  float light=1.-smoothstep(-.065,.072,edge*.4+mass-.592);
  vec3 puff=mix(cloudLow,cloudHigh,.095+.67*light+.091*z.y);
  // Silver lining on the sun-facing, partially transparent cloud shelf.
  float fringe=spread*(1.-spread)*4.*smoothstep(.12,.75,light);
- vec3 c=mix(air,puff,spread*.936);
+ vec3 c=mix(air,puff,spread*.89);
  c+=rimLight*((.023+.121*broad)*fringe+.041*aureole*light);
  float disc=smoothstep(.999967,.999989,s);
  float dazzle=disc*3.2+.593*pow(s,960.)+.201*pow(s,125.)+.080*aureole;
@@ -248,12 +248,17 @@ void main(){
  float depth=max(length(eye),.03);vec3 v=eye/depth;
  vec2 q=pos.xz*vec2(.018,.086);
  vec2 wave=texture2D(field,q+time*vec2(.0015,-.005)).gb-.5;
- vec2 riff=texture2D(field,q*3.08+wave*.042-time*vec2(.003,.011)).gb-.5;
+ // Cross the short wave train with the swell to avoid parallel bands.
+ vec2 crossSea=mat2(.866,.5,-.5,.866)*pos.xz;
+ vec2 riff=texture2D(field,crossSea*vec2(.073,.228)+wave*.042-time*vec2(.003,.011)).gb-.5;
+ riff*=1.-.74*smoothstep(55.,245.,depth);
  vec2 chop=texture2D(field,q*vec2(.24,.29)+time*vec2(.0012,.001)).gb-.5;
  vec3 n=normalize(vec3(wave.x*.144+riff.y*.23+chop.x*.15,1.,wave.y*.19+riff.x*.32+chop.y*.16));
  float facing=clamp(dot(v,n),.0,1.);
  float approx=1.-facing;
- vec3 c=mix(deepWater,shallowWater,approx*approx*.93);
+ float edge=approx*approx;
+ vec3 c=mix(deepWater,shallowWater,.70*edge);
+ c=mix(c,mist,.31*edge*edge*approx);
  c*=.99+.27*chop.x+.12*riff.x+.17*wave.y;
  float glow=max(.0,dot(reflect(-v,n),solar));
  c+=.046*(riff.x+chop.y)+.038*wave.x;
@@ -513,10 +518,36 @@ function pavement(m,S){
 }
 
 
+// Reuse the road canopy atlas on upward-facing terrain. Sample it in
+// the sun projection at the actual ground height, including hillside roads.
+function groundShade(m,S){
+ const prev=m.onBeforeCompile;
+ m.customProgramCacheKey=()=> 'mistbay-ground-cover-1';
+ m.onBeforeCompile=function(shader,renderer){
+  prev.call(this,shader,renderer);
+  Object.assign(shader.uniforms,{groveAtlas:u(S.cover),groveST:u(S.coverST),
+    groveSun:u(S.sunDir),groveShadow:u(S.wheel)});
+  shader.vertexShader='varying vec3 grovePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\ngrovePoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+  shader.fragmentShader=`varying vec3 grovePoint;
+   uniform sampler2D groveAtlas;
+   uniform vec3 groveST,groveSun;
+   uniform vec4 groveShadow;
+  `+shader.fragmentShader.replace('#include <output_fragment>',`
+   vec2 landUV=(grovePoint.xz-grovePoint.y*groveSun.xz/groveSun.y)*groveST.x+groveST.yz;
+   float footprint=texture2D(groveAtlas,landUV).a;
+   float weight=smoothstep(.015,.055,min(min(landUV.x,landUV.y),min(1.-landUV.x,1.-landUV.y)));
+   float fade=1.-groveShadow.w*(1.-smoothstep(32.,65.,length(cameraPosition-grovePoint)));
+   float up=abs(dot(normal,vec3(viewMatrix[1].xyz)));
+   outgoingLight*=mix(vec3(1.),vec3(.51,.61,.73),footprint*weight*fade*smoothstep(.48,.94,up));
+   #include <output_fragment>`);
+ };
+ m.needsUpdate=true;
+}
 const daylight={
- campus:{source:[-.865,.302,.383],sun:0xffdbaf,power:3.38,exposure:.97,
-      sky:0x346d96,horizon:0xf4e5d4,fill:0xc6ddff,bounce:0x91836d,level:.854,
-      fog:0x9cabb5,near:10,far:865,scale:.238,veil:-.018,deep:0x20474a,water:0x89aeb0,
+ campus:{source:[-.865,.302,.383],sun:0xffe2bf,power:3.10,exposure:.958,
+      sky:0x266c9e,horizon:0xf6e8d6,fill:0xc9e2ff,bounce:0x908374,level:.91,
+      fog:0x9cabb5,near:10,far:865,scale:.238,veil:-.035,deep:0x163f4b,water:0x8db1be,
       air:[4.83,.157],clouds:[0x7b899c,0xffe6c3,0xffc47d]},
  bay:{source:[-.84,.372,-.425],sun:0xffdfb6,power:2.96,exposure:.92,
       sky:0x43698a,horizon:0xf6eadb,fill:0xc5d4e7,bounce:0x978171,level:.78,
@@ -566,6 +597,7 @@ function mount({id,courseGroup,renderer,scene,sun,track}){
   if(m.isMeshStandardMaterial&&(m.userData.mistbaySurface==='road'||(m.userData.mistbaySurface==null&&m.map?.image?.width===512&&m.roughnessMap?.image?.height===2048))){
    pavement(m,S);return;
   }
+  if(m.userData.mistbaySurface==='ground'&&S.modern){groundShade(m,S);return}
   if(!m.isShaderMaterial)return;
   if(o.geometry?.type==='SphereGeometry'&&m.fragmentShader.includes('varying vec3 dir')){
    Object.assign(m.uniforms,shared,{horizon:u(S.summits),skyPlate:u(S.plate),

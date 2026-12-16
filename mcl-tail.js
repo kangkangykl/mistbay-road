@@ -18,7 +18,7 @@ function curve(knots,x){
 function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,reverseLight,grille,air,finish,mclSections}) {
  const back=lite?grille:new T.MeshBasicMaterial({color:0x040609,side:T.DoubleSide,toneMapped:false});
  const carbon=lite?trim:finish(0x121518,.24,.406,{envMapIntensity:.25});
- const grid=lite?grille:finish(0x16191b,.13,.698,{envMapIntensity:.071});
+ const grid=lite?grille:finish(0x363c43,.30,.55,{envMapIntensity:.43});
  const brushed=lite?satin:finish(0x545652,.63,.432,{envMapIntensity:.29});
  const hot=lite?trim:finish(0x292e34,.44,.518,{envMapIntensity:.154});
  const soot=lite?grille:finish(0x121414,.16,.68,{envMapIntensity:.065});
@@ -35,7 +35,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   reflector.name='765 • passive reflectors';
   grid.customProgramCacheKey=()=> 'mcl-rear-grille-soft';
   grid.onBeforeCompile=sh=>sh.fragmentShader=sh.fragmentShader.replace('#include <output_fragment>',
-    'outgoingLight *= .43;\n#include <output_fragment>');
+    'outgoingLight *= .69;\n#include <output_fragment>');
   carbon.customProgramCacheKey=()=> 'mcl-tail-twill';
   carbon.onBeforeCompile=sh=>{
    sh.vertexShader='varying vec3 mclTailP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nmclTailP=position;');
@@ -80,15 +80,16 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   const topStations=Array.isArray(mclSections?.tailU)?mclSections.tailU:sep(lite?12:27,u=>u);
   const upper=topStations.map(u=>{
    const a=seamTop(s,u),y=topY(a[0]),p=ext(a[0],y,-.023);
-   const seam=shift(a,0,-.001,-.007),blend=between(a,p,.67);
-   return [seam,a,shift(blend,0,.006,0),p,ext(a[0],y-.008,-.015),ext(a[0],y-.022,-.028)];
+   const seam=shift(a,0,-.001,-.007);
+   const roll=t=>shift(between(a,p,t),0,.009*sin(Math.PI*t)*sm(1,.78,u),0);
+   return [seam,a,roll(.29),roll(.67),p,ext(a[0],y-.008,-.015),ext(a[0],y-.022,-.028)];
   });
   // Most of the top strip is open/vent black, only shoulders are painted.
 
   const split=topStations.findIndex(v=>v>=.655);
-  B.rows(carbon,upper.slice(0,split+1).map(a=>a.slice(0,5)));
-  B.rows(paint,upper.slice(split).map(a=>a.slice(0,5)));
-  B.rows(finishSide,upper.map(a=>a.slice(4)));
+  B.rows(carbon,upper.slice(0,split+1).map(a=>a.slice(0,6)));
+  B.rows(paint,upper.slice(split).map(a=>a.slice(0,6)));
+  B.rows(finishSide,upper.map(a=>a.slice(5)));
 
 
  }
@@ -143,7 +144,7 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     const xx=clamp(X,-width,width),yy=clamp(Y,bottom(xx),max(bottom(xx),top(xx)));
     return row(xx,yy,d);
    });
-   B.rows(grid,[ring(.998,-.0013),ring(.947,0),ring(.879,-.006)]);
+   B.rows(grid,[ring(.998,-.0013),ring(.912,0),ring(.817,-.005)]);
   }
  }
  punched(grilleCeil,grilleFloor,.916,.0192,.0088,meshAt,(x,y)=>abs(x)<.227&&y>.701);
@@ -264,13 +265,14 @@ function MclTail({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    let rim0=coat(x,low),rim=shift(rim0,0,y-low,0);
    if(y<low)rim=shift(rim,-s*.011*(1-sm(.145,low,y)),0,-.052*(1-sm(.145,low,y)));
    if(v>.883){
-    const target=ext(s*.937,topY(.937),-.021);
+    const target=ext(s*.937,topY(.937),-.023);
     const f=sm(.883,1,v);
     rim=between(rim,target,f);
    }
-   return [shift(from,-s*.001,-.0005,-.005),from,shift(between(from,rim,.36),s*.005,0,0),
-      shift(between(from,rim,.705),s*.005*sm(.25,.54,y),0,-.004),
-      shift(rim,s*.001,0,.002),shift(rim,-s*.007,-.004,-.012)];
+   const bulge=.021*sm(.18,.47,y)*sm(1,.81,v);
+   return [shift(from,-s*.001,-.0005,-.005),from,shift(between(from,rim,.29),s*.76*bulge,0,0),
+      shift(between(from,rim,.67),s*.86*bulge,0,0),
+      rim,shift(rim,-s*.007,-.004,-.012)];
   });
   B.rows(paint,sideStrip.map(r=>r.slice(0,5)));
   B.rows(carbon,sideStrip.map(r=>r.slice(4)));

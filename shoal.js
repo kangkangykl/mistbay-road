@@ -28,7 +28,7 @@ vec3 ripple(vec2 local, vec2 origin, vec2 view, float shift) {
  float d=length(diff+forward*(.57-.13*axis)+vec2(.18,-.10)*sin(shift+diff.x*1.32));
  float turn=1.-smoothstep(.15,3.86,d);
  float v=.48+.52*smoothstep(-1.14,.42,-axis);
- float ring=.5+.5*sin(9.8*d-time*2.68+shift);
+ float ring=.5+.5*sin(11.2*d-time*2.68+shift+.51*sin(7.*axis+shift));
  float glimmer=ring*ring*ring*turn*v*smoothstep(.54,1.03,d);
  float shadow=1.-smoothstep(.33,.85,length(diff-forward*axis*.42));
  // A short broken white echo trailing the body, not a solid concentric halo.
@@ -48,7 +48,10 @@ void main() {
   vec2 p=xz*vec2(.020,.089);
   vec2 drift=texture2D(field,p*vec2(.28,.21)+time*vec2(.002,.0012)).gb-.5;
   vec2 swell=texture2D(field,p+drift*.023+time*vec2(.0015,-.005)).gb-.5;
-  vec2 riff=texture2D(field,p*vec2(3.42,2.74)+swell*.029-time*vec2(.003,.011)).gb-.5;
+  // Two non-parallel wave trains share the existing mipmapped texture.
+  vec2 fetch=mat2(.8,.6,-.6,.8)*xz;
+  vec2 riff=texture2D(field,fetch*vec2(.106,.295)+swell*.029-time*vec2(.003,.011)).gb-.5;
+  riff*=1.-.76*smoothstep(27.,128.,depth);
   vec2 nrm=vec2(.143,.18)*swell+vec2(.17,.22)*riff.yx+drift*.112;
   vec3 n=normalize(vec3(nrm.x,1.,nrm.y));
   float facing=clamp(dot(v,n),.0,1.);
@@ -58,15 +61,19 @@ void main() {
   float shore=margin(d);
   float shoal=smoothstep(-14.,-.6,shore);
   vec3 bottom=mix(deepWater*vec3(.75,1.15,1.06),vec3(.25,.52,.43),shoal);
-  c=mix(bottom,shallowWater+vec3(.12,.104,.098),.064+.75*r*r);
+  // Strong sky reflection at grazing angles. Bank colour stays visible
+  // at steeper angles; the transition follows the perturbed water normal.
+  float edge=r*r;
+  c=mix(bottom,shallowWater,.062+.55*edge);
+  c=mix(c,mist,.55*edge*edge*r);
   c*=.998+.21*drift.y+.08*riff.x+.13*swell.y;
   // Approximate sky/foliage occlusion with the same cusp as the shoreline.
   // Reflect one horizontal slice of the bank and bridge, not a second scene.
   vec2 reach=-v.xz/max(.15,v.y);
   vec2 reflected=d+reach*(9.4+3.4*drift.x);
-  float hedge=margin(reflected);
+  float hedge=margin(reflected)+(drift.x*7.+swell.y*3.8+riff.x*2.4);
   float occlusion=smoothstep(-5.,3.,hedge)*(.58+.25*r);
-  vec3 tree=mix(vec3(.16,.24,.18),vec3(.36,.43,.28),.54+drift.y+riff.y*.24);
+  vec3 tree=mix(vec3(.115,.205,.195),vec3(.38,.45,.29),.48+drift.y+riff.y*.41);
   c=mix(c,tree,occlusion*(.75+.21*swell.y));
   c*=1.-.14*smoothstep(-4.7,1.7,shore);
   // Mirror of the bowed footbridge. A first hit refines its height.
@@ -79,7 +86,7 @@ void main() {
   float piers=(1.-smoothstep(.66,1.54,colu))*(1.-smoothstep(1.,4.,abs(d.y-526.-(d.x-366.)*.107087)));
   float shade=abs(xz.y-526.-(xz.x-366.)*.107087+h*.55);
   c*=1.-.20*(1.-smoothstep(2.,4.,shade));
-  c=mix(c,vec3(.33,.316,.275),.55*deck);
+  c=mix(c,vec3(.33,.316,.275),(.34+.17*swell.y)*deck);
   c=mix(c,vec3(.57,.56,.485),.53*piers);
   // Fold one analytic silhouette over the waterline in view space. This
   // prevents a floating roof-coloured circle detached from its posts.
@@ -111,13 +118,13 @@ void main() {
   if(dot(rp,rp)<289.) {
    float turn=.055*time;
    mat2 orbit=mat2(cos(turn),-sin(turn),sin(turn),cos(turn));
-   vec2 local=orbit*(rp+disturb*.37);
+   vec2 local=orbit*(rp+disturb*.37+riff*.093);
    vec2 glance=orbit*reach;
    vec3 foam=vec3(0.);
    ${birds.map((a,i)=>'foam+=ripple(local,vec2('+a[0].toFixed(2)+','+a[1].toFixed(2)+'),glance,'+(i*2.3).toFixed(2)+');').join('\n   ')}
    c*=1.-.46*min(1.,foam.y);
    c=mix(c,vec3(.83,.91,.87),clamp(foam.z*(.44+1.02*riff.y+.47*swell.x),0.,.68));
-   c+=vec3(.61,.82,.795)*(mix(.29,.41,smoothstep(7.,23.,depth))*foam.x);
+   c+=vec3(.61,.82,.795)*(mix(.25,.41,smoothstep(7.,23.,depth))*foam.x)*clamp(.84+riff.y*1.7,.18,1.37);
   }
   c=mix(c,mist,smoothstep(85.,555.,depth));
  }

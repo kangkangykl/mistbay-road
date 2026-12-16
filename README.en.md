@@ -1,5 +1,7 @@
 # Mistbay Tour · 雾湾公路
 
+**Bodywork and scenery update.** The 765LT gets a lower nose, swept lamp housings, reshaped doors and rear quarters, and a slimmer active wing. The Revuelto has a recessed upper tail and an extended diffuser. Both cars use a satin finish. Tree silhouettes, canopy shade and water reflections have also been revised. Select the campus tour and step to shots 6 and 9 for Swan Lake.
+
 [简体中文](./README.md) · [Play online](https://kangkangykl.github.io/mistbay-road/) · [Community leaderboard](https://kangkangykl.github.io/mistbay-road/leaderboard.html) · [Credits and third-party notices](./THIRD_PARTY_NOTICES.md)
 
 Mistbay Tour is a single-player 3D racing game for desktop browsers, with eight drivable cars and four courses. Race computer opponents, set a lap time, or take a free drive. The in-game interface is in Simplified Chinese.

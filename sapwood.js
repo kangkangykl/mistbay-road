@@ -286,7 +286,7 @@
   const mat=new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.405,toneMapped:false});
   const breeze={value:0};timers.push(breeze);
   mat.name='岸风 · '+id;
-  mat.customProgramCacheKey=()=> 'shoreline-v2';
+  mat.customProgramCacheKey=()=> 'shoreline-v3';
   // Constrained, vertex-only wind: wood stays rooted and hanging foliage flutters
   // at its lower edge. Distant alpha coverage tapers gradually at mip transitions.
   mat.onBeforeCompile=shader=>{
@@ -366,6 +366,11 @@
     }
     return
    }
+   // Use independent bits of the position hash. Nearby trees need not share
+   // the same outline or hue, and the route's seeded placement never changes.
+   const spread=.86+.29*((seed>>>7)&255)/255;
+   const lean=((seed>>>15&255)/255-.5);
+   b*=.89+.21*((seed>>>23)&255)/255;
    const shade=type===1?((seed&31)<10?0xffcc93:0xffecc4):((seed&63)<12?boons:TONES)[type];
    // Some street-side campus trees are authored as one central tree
    // and three fork calls into plant(). Those forks are sprays, not miniature
@@ -382,10 +387,10 @@
    }
    if(!near||h<4.5){
     stats.distant++;
-    const forest=campus?1.06:ridge?1.14:1.12;
+    const forest=(campus?1.06:ridge?1.14:1.12)*spread;
     for(let j=0;j<2;j++){
      let yaw=a+j*PI/2;
-     spray(g,x,y,z,w*forest,h,yaw,0,0,type,shade,b*.49,b*(j?1.10:.91))
+     spray(g,x,y,z,w*forest,h,yaw,lean*w*.29,lean*w*.12,type,shade,b*.41,b*(j?1.18:.97))
     }
     return
    }
@@ -414,22 +419,24 @@
    stem(g,base,foot,h*.0192,h*.0137,a,bark);
    branch(g,foot,heart,h*.0127,h*.0047,a,bark);
    branch(g,foot,heart,h*.0127,h*.0047,a+PI/2,bark);
-   const half=h*(type===1?.198:.248);
+   const half=h*(type===1?.198:.248)*spread;
    for(let j=0;j<3;j++){
     const t=a+j*2.094+R()*.46;
     const px=x+dx+armSpread*cos(t),pz=z+dz+armSpread*sin(t),py=y+h*(.476+.094*R());
     branch(g,foot,[px,py,pz],h*.010,h*.0036,t+1.57,bark);
-    const light=b*(.96-.14*cos(t)-.076*sin(t));
+    // Backlit banks: a warm sunward crown and a more occluded underside.
+    const key=coast?.755:campus?-.865:ridge?-.79:-.84;
+    const light=b*(.99+.22*key*cos(t)+(campus?.09:-.11)*sin(t));
     const span=half*(.70+R()*.33),height=h*(.329+R()*.128);
     // Paired sprays share their leader, so a grazing angle cannot project
     // the thin edge of one panel beyond its partner as an upright foil.
     const reach=(R()-.5)*half*.47,outset=(.16-R()*.25)*half;
     spray(g,px,py-.079*h,pz,span,height,t+PI/2,
-     reach,-outset,tile,shade,.39*light,1.06*light);
+     reach,-outset,tile,shade,.34*light,1.16*light);
     spray(g,px,py-.079*h,pz,span*.87,height,t,
-     outset,reach,tile,shade,.47*light,1.1*light)
+     outset,reach,tile,shade,.39*light,1.22*light)
    }
-   const top=h*(.51+.085*R()),bend=(R()-.5)*half*.62,twist=(R()-.48)*half*.61;
+   const top=h*(.49+.12*R()),bend=(R()-.5+lean)*half*.68,twist=(R()-.48)*half*.61;
    for(let j=0;j<2;j++){
     const t=a+.66+j*PI/2;
     spray(g,heart[0],heart[1]-.093*h,heart[2],half*(.95+R()*.28),top,t,

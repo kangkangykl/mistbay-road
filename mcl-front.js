@@ -4,16 +4,16 @@
  */
 (function(G){
 'use strict';
-const N0=[[0,.535],[.20,.533],[.34,.537],[.46,.551],[.54,.582],[.625,.626],[.715,.686],[.804,.731],[.883,.749],[.951,.737],[1,.676]];
-const Z0=[[0,-2.358],[.202,-2.350],[.397,-2.330],[.56,-2.294],[.695,-2.248],[.802,-2.196],[.892,-2.137],[.948,-2.077],[1,-1.983]];
-const B0=[[0,.353],[.21,.354],[.322,.365],[.413,.390],[.534,.401],[.669,.387],[.777,.348],[.89,.284],[.979,.226],[1,.211]];
+const N0=[[0,.482],[.20,.481],[.34,.488],[.46,.505],[.54,.535],[.625,.593],[.715,.648],[.804,.696],[.883,.718],[.951,.713],[1,.666]];
+const Z0=[[0,-2.368],[.202,-2.361],[.397,-2.338],[.56,-2.301],[.695,-2.251],[.802,-2.184],[.892,-2.106],[.948,-2.042],[1,-1.967]];
+const B0=[[0,.313],[.21,.312],[.322,.318],[.413,.341],[.534,.354],[.669,.337],[.777,.295],[.89,.224],[.963,.177],[1,.192]];
 // Face coordinates normalized to the outer front shoulder. The two curves
 // meet at the medial tip and close asymptotically at the tall lateral tip.
-const L0=.500,L1=.965,X=.927,Z=-1.82;
-const LT=[[0,.463],[.065,.486],[.18,.540],[.35,.606],[.56,.652],[.744,.681],[.894,.693],[.953,.681],[.987,.663],[1,.632]];
-const LB=[[0,.463],[.057,.443],[.144,.424],[.281,.414],[.45,.420],[.64,.438],[.794,.471],[.891,.507],[.952,.551],[.986,.593],[1,.632]];
-const PL0=.318,PL1=.979;
-const PL=[[0,.356],[.043,.301],[.14,.223],[.271,.160],[.438,.137],[.637,.137],[.791,.156],[.911,.183],[.966,.213],[1,.226]];
+const L0=.514,L1=.963,X=.927,Z=-1.82;
+const LT=[[0,.427],[.035,.453],[.18,.505],[.35,.553],[.56,.610],[.744,.649],[.894,.666],[.953,.659],[.987,.645],[1,.617]];
+const LB=[[0,.427],[.023,.411],[.096,.399],[.281,.382],[.45,.371],[.60,.368],[.708,.382],[.821,.426],[.916,.491],[.979,.568],[1,.617]];
+const PL0=.355,PL1=.963;
+const PL=[[0,.322],[.043,.276],[.14,.212],[.271,.151],[.438,.133],[.637,.131],[.791,.136],[.911,.151],[.966,.164],[1,.177]];
 
 function stockTop(s,u){
   return [s*.955*u,.651-.007*u*u+.139*(((x)=>x*x*(3-2*x))(Math.min(1,Math.max(0,(u-.44)/.56))))+.006*Math.sin(u*Math.PI)**2,Z];
@@ -34,12 +34,13 @@ G.WBMclFront=function(ctx){
   const yTop=u=>curve(N0,u),zTop=u=>curve(Z0,u),yLo=u=>curve(B0,u);
   const yCut=(a,u)=>curve(a,(u-L0)/(L1-L0));
   const lowerPort=u=>curve(PL,(u-PL0)/(PL1-PL0));
-  const rollHeight=u=>Math.min(.031+.020*(1-u),u>L0&&u<L1?Math.max(.019,yTop(u)-yCut(LT,u)-.009):.080);
+  const rollHeight=u=>Math.min(.036+.035*(1-u),u>L0&&u<L1?Math.max(.019,yTop(u)-yCut(LT,u)-.009):.080);
   const yJoin=u=>yTop(u)-rollHeight(u);
   const face=(s,u,y,delta=0)=>{
     const r=clamp((yTop(u)-y)/.42),
-      center=.023*sm(.58,.14,u)*Math.exp(-(((y-.429)/.091)**2)),
-      z=zTop(u)+.034*r*r-.013*sin(r*pi)+.039*sm(.846,1,u)*sm(.49,.211,y)-center;
+      center=.016*sm(.58,.14,u)*Math.exp(-(((y-.379)/.091)**2)),
+      sweep=.075*sm(.45,.9,u)*sm(1,.88,u)*sm(.56,.31,y),
+      z=zTop(u)+.034*r*r-.013*sin(r*pi)+.024*sm(.846,1,u)*sm(.49,.211,y)-center-sweep;
     return [s*X*u,y,z+delta];
   };
   const noClip=p=>[p[0],H(.075,p[1]),p[2]];
@@ -87,8 +88,8 @@ G.WBMclFront=function(ctx){
     const a=face(s,u,yTop(u)),e=topBound(s,u);
     const q=lerp3(a,e,t);
     // Soft single crown with a raised pressed fender behind each light.
-    q[1]+=.018*(1-.48*u)*sin(pi*t)**1.24+.010*sm(.60,0,u)*sin(pi*t)**1.44;
-    q[1]+=.014*sin(pi*t)**1.8*sm(.52,.859,u)*sm(1,.879,u);
+    q[1]+=.009*(1-.48*u)*sin(pi*t)**1.24+.005*sm(.60,0,u)*sin(pi*t)**1.44;
+    q[1]+=.012*sin(pi*t)**1.8*sm(.52,.859,u)*sm(1,.879,u);
     // A shallow valley beside the wing fades with zero slope at both joins.
     if(!lite)q[1]-=.009*sin(pi*t)**2*Math.exp(-(((u-.53-.09*t)/.102)**2));
     return q;
@@ -107,7 +108,7 @@ G.WBMclFront=function(ctx){
   // independent of the upper skin but closes against it at the sides.
   const shoe=(s,u,f=0)=>{
     const outer=sm(.62,1,u),x=X*u*(1.027+.014*outer),
-      y=.102+.028*outer+.032*sm(.933,1,u),z=zTop(u)-.048+.016*outer;
+      y=.102+.019*outer+.027*sm(.933,1,u),z=zTop(u)-.044+.047*sm(.515,.18,u)-.075*sm(.45,.9,u)*sm(1,.88,u);
     return noClip([s*x-s*.038*f*sm(.801,1,u),y+.007*sin(pi*f)-.022*f,z+lerp(.242,.174,sm(.818,1,u))*f]);
   };
   // Build an adhesive, finite-width ribbon. The shape of the light is
@@ -127,34 +128,35 @@ G.WBMclFront=function(ctx){
     B.rows(grille,[ring(.81,.143),ring(.42,.153),ring(.003,.163)]);
     // The lower air inlet catches light along its scoop, not at its dark rear.
     B.rows(carbon,lin(.516,.942,N(14,36)).map(u=>[p(u,.096,.059),p(u,.172,.093),p(u,.285,.131),p(u,.357,.153)]));
-    const bladeU=lin(.549,.936,N(20,38));
+    const bladeU=lin(.554,.942,N(20,38));
     const bladeY=u=>{
-      const t=(u-.549)/.387;return lerp(btm(u),top(u),.410+.157*sm(0,1,t))+.004*cos(pi*t);
+      const t=clamp((u-.554)/.388);return .430+.064*t+.068*t*t+.006*sin(pi*t);
     };
-    const w=t=>(lite?.0097:.013)*sm(0,.082,t)*sm(1,.93,t);
-    ribbon(lacquer,s,bladeU,bladeY,t=>.029*sm(0,.041,t)*sm(1,.947,t),.029,3);
-    ribbon(polished,s,bladeU,bladeY,t=>.016*sm(0,.05,t)*sm(1,.953,t),.020,3);
-    ribbon(drl,s,bladeU,u=>bladeY(u)-.0035,w,.015,3);
+    const w=t=>.012*sm(.19,.246,t)*sm(1,.96,t);
+    ribbon(lacquer,s,bladeU,bladeY,t=>.039*sm(0,.13,t)*sm(1,.952,t),.029,3);
+    ribbon(polished,s,bladeU,bladeY,t=>.018*sm(.076,.238,t)*sm(1,.953,t),.020,3);
+    ribbon(drl,s,bladeU,u=>bladeY(u)-.004,w,.015,3);
     if(!lite){
-      // Recessed projector cups follow the swept fascia. The reflective
-      // annulus and tinted convex centre share the original material batches.
-      const a=.655,b=.902,f=u=>lerp(btm(u),top(u),.747);
-      ribbon(lacquer,s,lin(.600,.944,32),f,t=>.069*sin(pi*t)**.55,.042,3);
-      for(let j=0;j<5;j++){
-        const u=a+(b-a)*(j+.5)/5,y=f(u),r=.019+.002*sin(pi*j/4);
-        const arc=(scale,d)=>series(17,t=>face(s,u+scale*r*cos(t*tau)/X,y+scale*r*sin(t*tau),d));
-        B.rows(enamel,[arc(1.08,.043),arc(1,.020)]);
-        B.rows(polished,[arc(1,.020),arc(.81,.017),arc(.63,.024)]);
-        B.rows(optic,[arc(.63,.024),arc(.46,.018),arc(.001,.015)]);
-        B.rows(drl,[arc(.35,.014),arc(.001,.013)]);
+      // The upper optic is a single tapered reflector behind a smoked brow.
+      const brow=lin(.696,.947,32),f=u=>top(u)-.036;
+      ribbon(lacquer,s,brow,f,t=>.058*sin(pi*t)**.48,.036,3);
+      const bank=lin(.743,.937,23);
+      B.rows(polished,bank.map(u=>{
+        const t=clamp((u-.743)/.194),h=.017*sin(pi*t)**.58;
+        return [face(s,u,f(u)-h,.030),face(s,u,f(u)-.24*h,.019),face(s,u,f(u)+h,.027)];
+      }));
+      for(let j=0;j<6;j++){
+        const u=.781+j*.024;
+        B.pipe(enamel,[face(s,u-.004,f(u)-.010,.021),face(s,u,f(u),.016),face(s,u+.004,f(u)+.009,.019)],.0018,4);
       }
+      B.orb(bright,...face(s,.899,f(.899),.017),.014,.010,.006,12);
       ribbon(enamel,s,lin(.572,.934,25),u=>lerp(btm(u),top(u),.14),t=>.012*sin(pi*t),.047);
       for(let i=1;i<8;i++){
         const u=.544+.0461*i,y=bladeY(u),q=face(s,u,y,.0166);
         B.pipe(polished,[offset(q,-.009*s,.013,0),offset(q,.003*s,.012,-.001),offset(q,.012*s,.004,-.0005)],.00145,4);
       }
       // Small bumper parking sensor, just below the eye's inner corner.
-      const ring=series(17,t=>face(s,.577+.0067*cos(t*tau)/X,.418+.0067*sin(t*tau),-.0016));
+      const ring=series(17,t=>face(s,.70+.0067*cos(t*tau)/X,.342+.0067*sin(t*tau),-.0016));
       B.pipe(satin,ring,.0009,4);
     }
   }
@@ -167,7 +169,7 @@ G.WBMclFront=function(ctx){
       '5':['11111','10000','10000','11110','00001','00001','11110'],
       'L':['10000','10000','10000','10000','10000','10000','11111'],
       'T':['11111','00100','00100','00100','00100','00100','00100']};
-    const z=-2.398,y=.371,dx=.205,dy=.051;
+    const z=-2.403,y=.332,dx=.234,dy=.056;
     const roundRect=(m,z0,off=0)=>{
       const p=[];
       for(let k=0;k<4;k++){
@@ -181,7 +183,7 @@ G.WBMclFront=function(ctx){
     const back=roundRect(enamel,z+.007,.004),front=roundRect(ceramic,z);
     B.rows(enamel,[back.concat([back[0]]),front.concat([front[0]])]);
     B.box(flag,dx-.021,y,z-.001,.037,.099,.002);
-    let cx=-.135;const size=.0106;
+    let cx=-.147;const size=.0113;
     for(const chr of '765 LT'){
       if(chr===' '){cx+=.025;continue}
       for(let i=0;i<7;i++){
@@ -193,13 +195,14 @@ G.WBMclFront=function(ctx){
           B.panel(enamel,[[x1,yy-size*.5,zm],[x2,yy-size*.5,zm],[x2,yy+size*.5,zm],[x1,yy+size*.5,zm]]);
         }
       }
-      cx+=.061;
+      cx+=.067;
     }
     for(const s of both){
       B.orb(satin,s*(dx-.034),y+.044,z-.0025,.003,.003,.0017,8);
     }
-    const p0=[-.035,.558,-2.329],p1=[.035,.558,-2.328],p2=[.049,.556,-2.334],p3=[-.041,.550,-2.346];
-    B.panel(enamel,[p0,p1,p2,p3]); B.panel(polished,[offset(p0,.013,.002,-.001),offset(p1,-.004,.001,-.001),offset(p2,-.01,.001,-.001),offset(p3,.016,.001,-.001)]);
+    const badge=(u,t,h)=>offset(hood(Math.sign(u),Math.abs(u),t),0,h,0);
+    const mark=(mat,w,t,d,h)=>B.panel(mat,[badge(-w,t,h),badge(w,t,h),badge(w,t+d,h),badge(-w,t+d,h)]);
+    mark(enamel,.058,.133,.046,.002);mark(polished,.040,.150,.011,.003);
   }
   function sideSkin(s,t,v){
     const a=face(s,1,lerp(yLo(1),yTop(1),v)),b=sideBound(s,v),p=lerp3(a,b,t);
@@ -220,7 +223,7 @@ G.WBMclFront=function(ctx){
     // a curved blade within each outer opening separates noise/air paths.
     const centre=lin(0,PL0,N(9,21));
     B.rows(carbon,centre.map(u=>{
-      const v=u/PL0,a=face(s,u,yLo(u),.056),b=face(s,u,.296+.018*v*v,.074),
+      const v=u/PL0,a=face(s,u,yLo(u),.020),b=face(s,u,.252+.018*v*v,.074),
         c=face(s,u,.142+.029*v,.176);
       return [a,b,c,noClip(shoe(s,u,.66))];
     }));
@@ -231,17 +234,17 @@ G.WBMclFront=function(ctx){
     // chunky enough to read against the tunnel at a driving distance.
     const ribs=lin(0,1,N(8,20));
     B.rows(carbon,ribs.map(t=>{
-      const u=lerp(.324,.614,t),y=.149+.205*(1-t)**1.72,
-        a=face(s,u,y,.028-.019*t),b=face(s,u+.079-.049*t,y+.014,.141-.038*t),
-        c=face(s,u+.146-.058*t,y-.005,.223-.044*t);
+      const u=lerp(.359,.645,t),y=.142+.176*(1-t)**1.72,
+        a=face(s,u,y,.016-.032*t),b=face(s,u+.087-.049*t,y+.014,.105-.038*t),
+        c=face(s,u+.146-.058*t,y-.005,.193-.044*t);
       return [offset(a,0,-.007,0),a,offset(lerp3(a,b,.38),0,.012,0),b,c,offset(c,0,-.017,.006),offset(a,0,-.015,0)];
     }));
     if(!lite){
-      B.pipe(enamel,ribs.map(t=>face(s,lerp(.324,.614,t),.149+.205*(1-t)**1.72,.025-.019*t)),.004,5);
-      // Folded inner guide vane, recessed behind the painted bumper.
-      B.rows(enamel,series(12,t=>{
-        const u=.754-.083*t*t;
-        return [interior(u-.012,t,.090),interior(u,t,.046),interior(u+.008,t,.052),interior(u+.037,t,.134)];
+      // A thin painted return picks up the sky along the tunnel's leading edge.
+      B.rows(paint,ribs.map(t=>{
+        const u=lerp(.359,.645,t),y=.142+.176*(1-t)**1.72;
+        const lip=face(s,u,y,.011-.032*t),h=.004+.009*sin(pi*t);
+        return [offset(lip,0,-h,.009),lip,offset(lip,0,h,.004),offset(lip,.014*s,h+.002,.026)];
       }));
     }
     const gate=union(lin(0,1,N(13,32)),[.838,.933,1]);
@@ -333,8 +336,8 @@ G.WBMclFront=function(ctx){
     lamp(s);lowerFace(s);side(s);
     // Arch seam rises toward the glass and stays subtle on white paint.
     if(!lite){
-      const line=lin(.37,.902,39).map(u=>offset(hood(s,u,.071+.268*((u-.37)/.532)**1.54),0,.0021,0));
-      B.pipe(satin,line,t=>.00065+.00033*sin(pi*t),4);
+      const line=lin(0,.685,50).map(u=>offset(hood(s,u,.070+.93*(u/.685)**3.28),0,.0021,0));
+      B.pipe(satin,line,t=>.0011+.00042*sin(pi*t),4);
     }
   }
   nosePlate();

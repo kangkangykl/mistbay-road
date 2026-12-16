@@ -9,22 +9,23 @@ const done=new WeakSet(),occlusion=new WeakMap(),clamp=x=>Math.max(0,Math.min(1,
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 function modify(m,key,op){
  const prev=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
- m.customProgramCacheKey=()=>k+'|mistbay-finish-5:'+key;
+ m.customProgramCacheKey=()=>k+'|mistbay-finish-6:'+key;
  m.onBeforeCompile=function(shader,renderer){prev.call(this,shader,renderer);op(shader)};
  m.needsUpdate=true;
 }
 function place(shader,token,code){const t='#include <'+token+'>';shader.fragmentShader=shader.fragmentShader.replace(t,code+'\n'+t)}
 function paint(m,model,lite){
  const lt=model==='mcl';
- m.metalness=lite?(lt?.34:.425):(lt?.39:.49);
- m.roughness=lite?(lt?.229:.214):(lt?.235:.217);
+ m.metalness=lt?.30:.38;
+ m.roughness=lite?(lt?.37:.34):(lt?.405:.365);
  if(lite)return;
  // Pearl/aluminium pigment carries the broad lobe; the untinted varnish
  // catches real tree, kerb and building highlights with a narrower lobe.
- m.clearcoat=1;m.clearcoatRoughness=lt?.091:.085;
+ // Satin clear film: broaden the reflected scene without flattening the glass or trim.
+ m.clearcoat=lt?.78:.84;m.clearcoatRoughness=lt?.285:.246;
  m.specularIntensity=lt?1:.97;
  modify(m,model,sh=>{
-  if(sh.uniforms.wbFinish)sh.uniforms.wbFinish.value.set(lt?.290:.241,lt?.80:.66,lt?.050:.036);
+  if(sh.uniforms.wbFinish)sh.uniforms.wbFinish.value.set(lt?.18:.165,lt?.59:.53,lt?.032:.024);
   sh.fragmentShader=sh.fragmentShader.replace(/\n\s*float wbYellow=smoothstep[^\n]+\n\s*float wbDay=[^\n]+\n\s*gl_FragColor\.rgb \*= mix\(vec3\(1\.\),vec3\(\.993,\.713,\.082\),wbDay\*wbYellow\);/,'');
   // ACES compression can make warm yellow a glossy bronze. Recover its
   // reference pigment hue, not the separate sharp neutral lacquer reflection.
@@ -53,7 +54,7 @@ function paint(m,model,lite){
    float mfFlop = mfGrazing*mfGrazing;
    float mfPearl = ${lt?'smoothstep(.42,.77,min(diffuse.r,min(diffuse.g,diffuse.b)))':'0.'};
    diffuseColor.rgb*=mix(vec3(1.),vec3(.88,.953,1.),mfPearl*mfFlop);
-   diffuseColor.rgb*=(.91+.09*mfRoll)*(1.-.29*mfFlop);
+   diffuseColor.rgb*=(.92+.07*mfRoll)*(1.-.19*mfFlop);
    roughnessFactor+=.022*mfFlop;
    roughnessFactor+=.018*(1.-mfRoll)-.009*(1.-wbFace);
   `);
@@ -64,7 +65,7 @@ function paint(m,model,lite){
     reflectedLight.indirectDiffuse*=.69+.31*mfRecess;
     reflectedLight.indirectSpecular*=.70+.36*mfRecess;
     #ifdef USE_CLEARCOAT
-     clearcoatSpecular*=.81+.34*mfRecess;
+     clearcoatSpecular*=.72+.26*mfRecess;
     #endif
     vec3 totalDiffuse = reflectedLight.directDiffuse`);
   }else{
@@ -74,7 +75,7 @@ function paint(m,model,lite){
     totalDiffuse-=reflectedLight.indirectDiffuse*.31*(1.-mfRecess);
     totalSpecular*=.72+.33*mfRecess;
     #ifdef USE_CLEARCOAT
-     clearcoatSpecular*=.81+.34*mfRecess;
+     clearcoatSpecular*=.72+.26*mfRecess;
     #endif
    `);
   }
@@ -84,7 +85,7 @@ function canopy(m,model,lite){
  const lt=model==='mcl';
  m.color.setHex(lt?0x111e29:0x101b25);m.metalness=lite?.16:.055;m.roughness=lite?.151:.084;
  if(lite)return;
- m.opacity=lt?.388:.423;
+ m.opacity=lt?.433:.443;
  modify(m,model+'-pane',sh=>{
   // Mask only the authored pane shader's final lighting, not the louvre,
   // lamp lens or seat. Use its two-sided normal and existing position varying.

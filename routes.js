@@ -241,6 +241,7 @@
       }c.putImageData(a,0,0);return texture(c);
     }
     const stone=mat({map:groundMap()});
+    stone.userData.mistbaySurface='ground';
     // Shared relief stone: allocated lazily once per detached course, disposed with it.
     let polished;
     function cutStone(){

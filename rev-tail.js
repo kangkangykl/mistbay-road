@@ -55,6 +55,9 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
 
  // There is intentionally no single vertical back wall: every family
  // has its own depth field, and the outermost faces curl into the flank.
+ // Keep the two nacelles rigid in the upper recess. Blend the setback
+ // out before the fixed quarter seam, leaving the lower sill independent.
+ const setback=.060;
  const depth=x=>curve([[0,2.295],[.165,2.292],[.32,2.286],[.458,2.266],[.579,2.241],[.716,2.209],[.806,2.171],[.872,2.113],[.915,2.051],[.933,2.019]],abs(x));
  const edgeX=y=>curve([[.33,.746],[.40,.767],[.427,.790],[.484,.818],[.546,.856],[.61,.889],[.689,.913],[.75,.915],[.813,.913],[.868,.918]],y);
  const edgeZ=y=>curve([[.33,2.015],[.40,2.028],[.427,2.040],[.484,2.054],[.546,2.075],[.61,2.095],[.691,2.085],[.750,2.073],[.806,2.055],[.868,2.034]],y);
@@ -68,7 +71,8 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
     const m0=min(1,2.32*k),m1=.36*k;
     xx=(2*u3-3*u2+1)*lo+(u3-2*u2+u)*l*m0+(-2*u3+3*u2)*edgeX(y)+(u3-u2)*l*m1;
    }
-   return [s*xx,y,mix(depth(a)+(y-.70)*-.168,edgeZ(y),w)+b*(1-.88*w)];
+   const inset=setback*(1-sm(.475,.900,a))*sm(.438,.606,y);
+   return [s*xx,y,mix(depth(a)+(y-.70)*-.168-inset,edgeZ(y),w)+b*(1-.88*w)];
  };
  const yT=x=>curve([[0,.849],[.175,.861],[.277,.863],[.393,.854],[.570,.844],[.708,.840],[.804,.827],[.868,.807],[.909,.806],[.933,.813]],abs(x));
  const yB=x=>curve([[0,.559],[.174,.557],[.284,.561],[.335,.578],[.426,.601],[.566,.609],[.693,.612],[.807,.615],[.877,.642],[.917,.687],[.933,.75]],abs(x));
@@ -77,7 +81,9 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  const stations=lite?[0,.138,.261,.32,.419,.534,.649,.741,.819,.884,.918,.933]:
   [0,.038,.074,.114,.147,.183,.216,.249,.282,.308,.332,.355,.381,.406,.438,.468,.5,.535,.569,.603,.638,.667,.693,.722,.748,.773,.798,.818,.837,.858,.878,.895,.910,.920,.928,.933];
  const xrows=[...stations.slice(1).reverse().map(x=>-x),...stations];
- const kSeat=x=>curve([[0,2.255],[.214,2.26],[.361,2.249],[.542,2.219],[.675,2.192],[.789,2.123],[.87,2.071],[.923,2.018]],abs(x));
+ // As in the side reference, the carbon ledge peaks about a tenth of
+ // a tyre diameter aft of the outlets and kicks back in beneath the fins.
+ const kSeat=x=>curve([[0,2.355],[.214,2.357],[.361,2.348],[.542,2.327],[.675,2.304],[.789,2.217],[.87,2.117],[.923,2.018]],abs(x));
  
  for(const s of S){
   const closure=ulist.map(u=>{
@@ -170,7 +176,7 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  B.rows(paint,bodyGroups[0].tops.slice(1).reverse().concat(bodyGroups[1].tops));
  const wch=(x,t,under)=>{
   const a=abs(x),leading=curve([[0,2.027],[.19,2.016],[.34,2.012],[.56,1.998],[.74,2.004],[.863,2.051]],a);
-  const trailing=curve([[0,2.251],[.135,2.235],[.235,2.230],[.36,2.209],[.55,2.186],[.724,2.156],[.863,2.079]],a);
+  const trailing=curve([[0,2.226],[.135,2.216],[.235,2.212],[.36,2.197],[.55,2.175],[.724,2.148],[.863,2.079]],a);
   const yp=curve([[0,.900],[.12,.905],[.166,.916],[.239,.918],[.306,.902],[.393,.877],[.514,.872],[.635,.865],[.744,.863],[.810,.863],[.863,.858]],a);
   const arc=.0097*sin(PI*t)*(1-.50*sm(.58,.861,a)),tilt=.014*t-.011*t**4;
   const th=under?(.004+.0106*sin(PI*t)**.64)*(.525+.475*(1-sm(.64,.864,a))):0;
@@ -236,7 +242,7 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    }
   }
   shape.push(shape[0]);
-  const centre=.153,Z=2.306,Y=.684;
+  const centre=.153,Z=2.306-setback,Y=.684;
   const slot=(r,d)=>shape.map(([u,y])=>[s*(centre+u*r),Y+y*r,Z+d+.16*y-.16*u]);
   B.rows(coated,[slot(1.08,-.074),slot(1.092,-.041),slot(1.033,-.022),slot(1.009,-.011)]);
   B.rows(muffler,[slot(1.009,-.011),slot(1.008,.008),slot(.986,.020),slot(.960,.0265)]);
@@ -261,7 +267,7 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  // The lower tail isn't a monolithic rectangular bumper. The carbon
  // shelf leans deeply forward, supports a separate plate plinth and
  // connects only to the two sculpted corner ducts.
- const K=x=>curve([[0,.350],[.205,.349],[.349,.326],[.502,.317],[.672,.320],[.805,.329],[.886,.341],[.925,.37]],abs(x));
+ const K=x=>curve([[0,.387],[.205,.384],[.349,.358],[.502,.352],[.672,.352],[.805,.354],[.886,.361],[.925,.37]],abs(x));
  const shelf=(x,y,d=0)=>[x,y,kSeat(x)+(y-.35)*.16+d];
  const fx=[...stations.filter(a=>a<.924),.924];
  function frameAt(a,s){
@@ -270,21 +276,27 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   // The upper and lower legs of this rocker are one cross-section.
   // Radius and rebound change together instead of overlapping hard planes.
   const points=[
-    [x-s*.145*f,y+.059-.027*f,z-.118-.036*f],
-    [x-s*.129*f,y+.038-.006*f,z-.073-.021*f],
+    [x-s*.145*f,y+.059-.027*f,z-.159+.005*f],
+    [x-s*.129*f,y+.038-.006*f,z-.085-.009*f],
     [x-s*.109*f,y+.014-.003*f,z-.024-.012*f],
     [x-s*.054*f,y+.003+.003*f,z+.002-.001*f],
     [x-s*.038*f,y-.014,z+.004-.011*f],
     [x-s*.040*f,y-.030,z-.009-.014*f],
     [x-s*.048*f,y-.061,z-.027-.024*f],
-    [x-s*.052*f,.185+.057*f,z-.061-.025*f],
-    [x-s*.074*f,.136+.032*f,z-.123-.018*f],
-    [x-s*.115*f,.151+.018*f,z-.202],
-    [x-s*.154*f,.166+.013*f,z-.265]
+    [x-s*.052*f,.192+.050*f,z-.115+.029*f],
+    [x-s*.074*f,.136+.032*f,z-.211+.070*f],
+    [x-s*.115*f,.151+.018*f,z-.286+.084*f],
+    [x-s*.154*f,.166+.013*f,z-.351+.086*f]
   ];
   return points;
  }
  const card=fx.slice(1).reverse().map(a=>frameAt(a,-1)).concat(fx.map(a=>frameAt(a,1)));
+ // Close the return from the painted waist to the diffuser. Re-use the
+ // sampled waist instead of interpolating across the two air slots.
+ const returnBand=s=>sampled.map((a,i)=>[
+   bodyGroups[s===1?1:0].lows[i][0],frameAt(a*.924/.933,s)[0]
+ ]);
+ B.rows(dry,returnBand(-1).slice(1).reverse().concat(returnBand(1)));
  B.rows(dry,card.map(a=>a.slice(0,3)));
  B.rows(cloth,card.map(a=>a.slice(2,6)));
  for(const s of S){
@@ -315,7 +327,7 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   for(const [a,upper,lower] of [[.381,.515,.123],[.652,.494,.162]]){
    const x=s*a,h=K(x),f=sm(.53,.66,a);
    const t=[
-    [.000,upper+.008,-.069],[.010,upper-.026,-.048],[.013,h+.039,-.016],
+    [.000,upper+.008,-.125],[.010,upper-.026,-.074],[.013,h+.039,-.016],
     [.011,h+.005,.008]];
    const U=t.map(([d,y,z])=>shelf(x+s*d,y,z));
    const skin=(y,insert=0)=>{
@@ -368,9 +380,9 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
   B.rows(matGrid,[ring(1,-.073),ring(.811,-.071),ring(.762,-.080)]);
  }
  const frame=(w,y,z)=>[shelf(-w,y,z),shelf(w,y,z)];
- const cowl=[frame(.123,.351,.018),frame(.105,.384,-.006),frame(.092,.390,-.016),frame(.081,.388,-.051)];
+ const cowl=[frame(.123,.388,.018),frame(.105,.421,-.006),frame(.092,.427,-.016),frame(.081,.425,-.051)];
  B.rows(cloth,cowl);for(const p of [0,1])B.panel(cloth,cowl.map(v=>v[p]));
- const py=.236,zP=2.286,plate=(u,y,d)=>[u,py+y,zP+d+.10*y];
+ const py=.256,zP=kSeat(0)+.031,plate=(u,y,d)=>[u,py+y,zP+d+.10*y];
  const round=(w,h,d)=>{
   const r=.007;
   return [0,1,2,3].flatMap(i=>grid(lite?1:5,t=>{
@@ -381,8 +393,8 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
  B.rows(coated,[close(round(.201,.064,-.041)),close(round(.203,.063,-.023)),close(round(.199,.060,-.014))]);
  B.panel(ink,round(.197,.057,-.013));
  if(!lite){
-  B.box(cloth,0,.303,2.270,.049,.014,.012);
-  B.orb(optic,0,.304,2.279,.006,.004,.004,8);
+  B.box(cloth,0,.323,zP-.016,.049,.014,.012);
+  B.orb(optic,0,.324,zP-.007,.006,.004,.004,8);
   const font={
    R:[[[0,0],[0,1],[.68,1],[.96,.79],[.9,.56],[.70,.46],[0,.46]],[[.53,.46],[1,0]]],
    E:[[[1,1],[0,1],[0,0],[1,0]],[[0,.49],[.85,.49]]],
@@ -395,7 +407,7 @@ function details({T,B,lite,paint,trim,ink,satin,bright,optic,ruby,tail,hi,revers
    for(let i=0;i<text.length;i++)for(const path of font[text[i]]||[])
     B.pipe(m,path.map(([x,y])=>fn(start+i*(w+gap)+w*(x+.11*(y-.5)),h*y)),rad,4);
   };
-  write(bright,'MISTBAY',-.093,.021,.006,.0145,.0013,(x,y)=>shelf(x,.361+y,.017-1.01*y));
+  write(bright,'MISTBAY',-.093,.021,.006,.0145,.0013,(x,y)=>shelf(x,.398+y,.017-1.01*y));
   write(bright,'REV 12',-.143,.039,.0108,.0455,.0021,(x,y)=>plate(x,y-.0225,-.0107));
   for(const s of S)for(const e of S){
    const p=plate(s*.178,e*.038,-.0117);B.orb(lip,...p,.003,.003,.0015,5);
